@@ -1,0 +1,3216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>唱学 · 跟唱音高演示</title>
+<style>
+  :root{
+    --bg:#070a12;
+    --panel:#0e1523;
+    --panel2:#0b1120;
+    --line:#1c2740;
+    --text:#e9eefb;
+    --muted:#93a6c4;
+    --dim:#5d6f8c;
+    --teal:#2ee6c8;
+    --blue:#5aa8ff;
+    --violet:#a06cff;
+    --warn:#ffab4a;
+    --pink:#ff6f91;
+    --r:16px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:radial-gradient(1100px 620px at 12% -10%, #12203a 0%, transparent 60%),
+               radial-gradient(900px 560px at 92% 8%, #1a1436 0%, transparent 58%),
+               var(--bg);
+    color:var(--text);
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,-apple-system,sans-serif;
+    overflow:hidden;
+    user-select:none;
+  }
+  .app{
+    height:100vh;
+    display:grid;
+    grid-template-rows:56px minmax(0,1fr) clamp(300px, 40vh, 420px) auto;
+    gap:12px;
+    padding:0 18px 14px;
+  }
+
+  /* ---------- header ---------- */
+  .head{display:flex; align-items:center; gap:14px;}
+  .brand{display:flex; align-items:baseline; gap:9px;}
+  .brand b{font-size:19px; letter-spacing:.5px;}
+  .brand span{font-size:11px; letter-spacing:2.4px; color:var(--dim); text-transform:uppercase;}
+  .head .now{
+    margin-left:auto; display:flex; align-items:center; gap:10px;
+    font-size:13px; color:var(--muted);
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal);}
+  .dot.off{background:#3a4a63;box-shadow:none;}
+
+  /* ---------- main ---------- */
+  .main{display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:12px; min-height:0;}
+
+  /* ---------- stage ---------- */
+  .stage{
+    position:relative; border-radius:var(--r); overflow:hidden;
+    background:#05070d;
+    border:1px solid var(--line);
+    display:flex; flex-direction:column;
+    min-height:0;
+  }
+  .bg{position:absolute; inset:-20%;}
+  .bg i{
+    position:absolute; display:block; border-radius:50%; filter:blur(70px); opacity:.55;
+    animation:float 18s ease-in-out infinite alternate;
+  }
+  .bg i:nth-child(1){width:44%;height:64%;left:4%;top:6%;background:#1f7f8c;}
+  .bg i:nth-child(2){width:38%;height:56%;right:6%;top:-4%;background:#4a2f9e;animation-delay:-6s;}
+  .bg i:nth-child(3){width:52%;height:42%;left:26%;bottom:-12%;background:#0f4a6b;animation-delay:-11s;}
+  @keyframes float{
+    from{transform:translate3d(0,0,0) scale(1);}
+    to{transform:translate3d(3%, -4%,0) scale(1.12);}
+  }
+  .stage-top{
+    position:relative; z-index:3; display:flex; flex-wrap:wrap; gap:8px; row-gap:6px; padding:14px 16px 0;
+  }
+  .pill{
+    font-size:11px; padding:4px 10px; border-radius:999px; white-space:nowrap;
+    border:1px solid rgba(255,255,255,.16); color:#dbe6f8;
+    background:rgba(8,12,20,.5); backdrop-filter:blur(6px);
+    letter-spacing:.4px;
+  }
+  .pill.demo{border-color:rgba(46,230,200,.45); color:#8ff3e2;}
+  .pill.track{border-color:rgba(90,168,255,.45); color:#a9cdff;}
+  .pill.cancel{border-color:rgba(255,171,74,.5); color:#ffd39b;}
+
+  .lyrics{
+    position:relative; z-index:3; flex:1; min-height:0;
+    display:flex; flex-direction:column; justify-content:center;
+    padding:0 6%; text-align:center;
+  }
+  .line-en{
+    position:relative; display:inline-block; align-self:center;
+    font-size:calc(clamp(20px, 3.4vw, 40px) * var(--lyr-scale,1)); font-weight:800; letter-spacing:-.4px;
+    line-height:1.25; white-space:nowrap; max-width:100%; overflow:hidden;
+    text-overflow:ellipsis;
+    transition:opacity .18s ease;
+  }
+  .line-en .base{color:rgba(233,238,251,.30);}
+  .line-en .fill{
+    position:absolute; inset:0; width:0%; overflow:hidden; white-space:nowrap;
+    color:#5df3d6; text-shadow:0 0 26px rgba(46,230,200,.45);
+  }
+  .line-zh{
+    align-self:center; margin-top:12px; font-size:calc(clamp(13px, 1.5vw, 17px) * var(--lyr-scale,1)); color:#9fb2d0;
+    letter-spacing:.6px; white-space:nowrap;
+  }
+  .wave{position:relative; z-index:3; width:100%; height:66px; display:block;}
+
+  /* ---------- side ---------- */
+  .side{
+    border-radius:var(--r); border:1px solid var(--line); background:var(--panel);
+    padding:18px 16px; display:flex; flex-direction:column; align-items:center; gap:6px;
+    min-height:0; overflow-y:auto; overflow-x:hidden;
+  }
+  .ring{position:relative; width:112px; height:112px; flex:0 0 auto;}
+  .ring svg{transform:rotate(-90deg); width:100%; height:100%;}
+  .ring .bgc{fill:none; stroke:#1a2438; stroke-width:9;}
+  .ring .fgc{
+    fill:none; stroke:url(#g1); stroke-width:9; stroke-linecap:round;
+    transition:stroke-dashoffset .18s linear;
+  }
+  .ring-num{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:28px; font-weight:800; letter-spacing:-1px;
+  }
+  .ring-num small{font-size:12px; color:var(--muted); margin-left:2px; font-weight:600;}
+  .ring-label{font-size:12px; color:var(--muted); letter-spacing:.5px;}
+
+  .metrics{width:100%; margin-top:10px; display:flex; flex-direction:column; gap:7px;}
+  .mrow{display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted);}
+  .mrow b{color:var(--text); font-weight:600; font-variant-numeric:tabular-nums;}
+
+  .hint{
+    margin-top:10px; width:100%; text-align:center; flex:0 0 auto;
+    font-size:14px; font-weight:600; color:#a9f7e6;
+    background:rgba(46,230,200,.08); border:1px solid rgba(46,230,200,.22);
+    border-radius:11px; padding:11px 10px; line-height:1.4;
+    min-height:44px; display:flex; align-items:center; justify-content:center;
+    transition:all .15s ease;
+  }
+  .hint.warn{color:#ffd39b; background:rgba(255,171,74,.09); border-color:rgba(255,171,74,.28);}
+  .hint.idle{color:var(--muted); background:rgba(255,255,255,.03); border-color:var(--line);}
+  .tip{font-size:11.5px; color:var(--muted); text-align:center; line-height:1.55;
+       margin-top:auto; padding-top:8px; max-height:106px; overflow-y:auto; flex:0 0 auto;}
+
+  /* ---------- lane ---------- */
+  .lane{
+    position:relative; border-radius:var(--r); border:1px solid var(--line);
+    background:linear-gradient(180deg,#0a1120 0%, #070b14 100%);
+    overflow:hidden; display:flex; flex-direction:column; min-height:0;
+  }
+  .lane-head{
+    display:flex; align-items:center; gap:14px; padding:10px 16px 0;
+    font-size:11.5px; color:var(--muted); letter-spacing:.4px; z-index:2;
+  }
+  .lg{display:flex; align-items:center; gap:6px;}
+  .lg i{width:16px;height:9px;border-radius:3px;display:block;}
+  .lg i.a{background:linear-gradient(90deg,#2ee6c8,#5aa8ff);}
+  .lg i.b{background:#40f0be; height:3px; border-radius:2px; box-shadow:0 0 8px #40f0be;}
+  .lg i.c{background:#ffab4a; height:3px; border-radius:2px; box-shadow:0 0 8px #ffab4a;}
+  .lane-head .sp{margin-left:auto; color:var(--dim);}
+  #laneCv{flex:1; width:100%; min-height:0; display:block; cursor:default;}
+
+  /* 鼠标划过单词时浮出的朗读按钮 */
+  .word-tts{
+    position:absolute; z-index:4; width:30px; height:30px; padding:0; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11px; line-height:1; color:#04121a; font-weight:700;
+    background:linear-gradient(135deg,#2ee6c8,#5aa8ff); border:none;
+    box-shadow:0 4px 14px rgba(46,230,200,.45);
+  }
+  .word-tts[hidden]{display:none;}
+  .word-tts:hover{filter:brightness(1.1); background:linear-gradient(135deg,#2ee6c8,#5aa8ff);}
+
+  .readbtn{
+    align-self:center; margin-top:10px; padding:5px 12px; border-radius:999px;
+    font-size:11.5px; color:#a9cdff; background:rgba(90,168,255,.10);
+    border:1px solid rgba(90,168,255,.34); backdrop-filter:blur(6px);
+  }
+  .readbtn:hover{background:rgba(90,168,255,.18); border-color:rgba(90,168,255,.55);}
+  .lyrics .line-en, .lyrics .line-zh{cursor:pointer;}
+
+  /* ---------- bar ---------- */
+  .bar{
+    position:relative; border-radius:var(--r); border:1px solid var(--line);
+    background:var(--panel); display:flex; align-items:center; flex-wrap:wrap;
+    gap:10px; row-gap:8px; padding:11px 16px; min-height:84px;
+  }
+  .prog{position:absolute; left:0; right:0; top:-1px; height:2px; border-radius:2px; overflow:hidden; background:#16202f;}
+  .prog i{display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--teal),var(--blue)); box-shadow:0 0 12px rgba(46,230,200,.6);}
+
+  button{
+    font:inherit; color:var(--text); cursor:pointer; white-space:nowrap;
+    background:#131c2c; border:1px solid #23304a; border-radius:10px;
+    padding:9px 15px; font-size:13px; transition:all .13s ease;
+    flex:0 0 auto;
+  }
+  button:hover{background:#1a2539; border-color:#31415f;}
+  button:active{transform:translateY(1px);}
+  button.on{background:rgba(46,230,200,.14); border-color:rgba(46,230,200,.5); color:#7df3dd;}
+  button.rec{
+    background:rgba(255,92,92,.16); border-color:rgba(255,120,120,.6); color:#ffd3d3;
+    animation:recBlink 1.1s ease-in-out infinite;
+  }
+  @keyframes recBlink{50%{border-color:rgba(255,120,120,.28);}}
+  .play{
+    width:48px; height:48px; border-radius:50%; padding:0; font-size:17px;
+    background:linear-gradient(135deg,#2ee6c8,#3f8cff); border:none; color:#04121a;
+    display:flex; align-items:center; justify-content:center; font-weight:700;
+    box-shadow:0 6px 22px rgba(46,230,200,.28);
+  }
+  .play:hover{filter:brightness(1.08); background:linear-gradient(135deg,#2ee6c8,#3f8cff);}
+  .seg{display:flex; background:#0c1422; border:1px solid #1e2a42; border-radius:10px; padding:3px; gap:2px;}
+  .seg button{background:transparent; border:none; padding:6px 11px; color:var(--muted); border-radius:7px; font-size:12.5px;}
+  .seg button.on{background:#1d2b42; color:var(--text);}
+  .spacer{margin-left:auto;}
+  .vol{width:76px; height:4px; background:#1a2436; border-radius:2px; overflow:hidden;}
+  .vol i{display:block; height:100%; width:0%; background:var(--teal); transition:width .08s linear;}
+  .toast{
+    position:fixed; left:50%; bottom:104px; transform:translateX(-50%) translateY(10px);
+    background:#1b2436; border:1px solid #33425e; color:#e9eefb;
+    padding:11px 18px; border-radius:11px; font-size:13px; opacity:0;
+    transition:all .22s ease; pointer-events:none; z-index:99;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  /* ---------- 视频层 ---------- */
+  #vStage{
+    position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+    background:#000; display:none; z-index:1;
+  }
+  .stage.video #vStage{display:block;}
+  .stage.video .bg{display:none;}
+  /* 视频上的遮罩：保证歌词永远是「深底浅字」，不随画面明暗漂移 */
+  .scrim{
+    position:absolute; inset:0; z-index:2; pointer-events:none; display:none;
+    background:linear-gradient(180deg,
+      rgba(3,6,12,.90) 0%, rgba(3,6,12,.22) 24%,
+      rgba(3,6,12,.34) 58%, rgba(3,6,12,.94) 100%);
+  }
+  .stage.video .scrim{display:block;}
+
+  /* ---------- 导入面板 ---------- */
+  .importer{
+    position:absolute; inset:0; z-index:6; padding:22px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:11px;
+    background:rgba(4,7,13,.94);
+  }
+  .importer[hidden]{display:none;}
+  .imp-title{font-size:22px; font-weight:800; letter-spacing:-.3px; text-align:center; line-height:1.25;}
+  .imp-sub{font-size:12.5px; color:var(--muted); letter-spacing:.3px; text-align:center;}
+  .imp-meta{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; max-width:600px;}
+  .imp-meta span{
+    font-size:11.5px; padding:3px 9px; border-radius:999px;
+    border:1px solid #22304a; color:#bcd0ec; background:#0b1320; white-space:nowrap;
+  }
+  .imp-drop{
+    display:flex; flex-direction:column; align-items:center; gap:5px; cursor:pointer;
+    border:1.5px dashed #2b3d5c; border-radius:14px; padding:18px 26px; text-align:center;
+    transition:all .15s ease; max-width:580px;
+  }
+  .imp-drop:hover,.imp-drop.over{border-color:rgba(46,230,200,.6); background:rgba(46,230,200,.06);}
+  .imp-drop b{font-size:14px; color:#eef3fd;}
+  .imp-drop span{font-size:11.5px; color:var(--muted); line-height:1.65;}
+  .imp-lyr{
+    width:min(580px, 92%); height:56px; resize:vertical; font:inherit; font-size:12px;
+    color:var(--text); background:#0a1220; border:1px solid #22304a; border-radius:10px;
+    padding:9px 11px; line-height:1.6;
+  }
+  .imp-lyr::placeholder{color:#6b7d99;}
+  .imp-tools{
+    display:flex; gap:8px; width:min(580px, 92%); align-items:center; flex-wrap:wrap;
+  }
+  .imp-tools .imp-query{
+    flex:1; min-width:170px; padding:7px 10px; font:inherit; font-size:12px;
+    color:var(--text); background:#0a1220; border:1px solid #22304a; border-radius:8px;
+  }
+  .imp-tools .imp-query::placeholder{color:#6b7d99;}
+  .imp-tools button{
+    padding:7px 12px; font-size:12px; border-radius:8px; white-space:nowrap;
+  }
+  .imp-src{font-size:11px; color:#7f90aa; flex:0 0 100%; text-align:center;}
+
+  /* ---------- 歌词 → 台阶（浮层里复用导入面板的输入件） ---------- */
+  .lp-src{font-size:11px; color:#7f90aa; margin-top:5px; line-height:1.5; text-align:center;}
+  #lpApply{width:100%; margin-top:6px; padding:9px 12px; font-size:12.5px; border-radius:9px;}
+  #lpApply:hover{border-color:#2ee6c8;}
+  .settings .imp-tools{margin-bottom:2px;}
+  .settings .imp-query::placeholder{color:#6b7d99;}
+  .imp-note{font-size:11.5px; color:var(--muted); max-width:560px; text-align:center; line-height:1.7; margin:0;}
+  .imp-note b{color:#ffd39b; font-weight:600;}
+  button:disabled{opacity:.38; cursor:not-allowed;}
+  button:disabled:hover{background:#131c2c; border-color:#23304a;}
+
+  /* ---------- 设置面板 ---------- */
+  #btnSet{display:flex; align-items:center; gap:6px;}
+  .settings{
+    position:fixed; z-index:40; right:18px; bottom:104px; width:min(340px, calc(100vw - 36px));
+    max-height:min(78vh, 620px); overflow-y:auto;
+    padding:16px 16px 12px; border-radius:16px;
+    background:rgba(9,14,24,.97); border:1px solid #26344c;
+    box-shadow:0 24px 70px rgba(0,0,0,.6);
+    backdrop-filter:blur(14px);
+  }
+  .settings[hidden]{display:none;}
+  .set-head{display:flex; align-items:center; margin-bottom:10px;}
+  .set-head b{font-size:14.5px; letter-spacing:.3px; color:#eef4ff;}
+  .set-head button{
+    margin-left:auto; padding:4px 10px; font-size:11.5px; border-radius:8px; color:#a9bdd8;
+  }
+  .set-row{display:flex; align-items:center; gap:10px; padding:7px 0; font-size:12.5px; color:#c6d4ea;}
+  .set-row > span:first-child{width:96px; flex:0 0 auto; color:#9db0cc;}
+  .set-row input[type=range]{flex:1; min-width:0; accent-color:#2ee6c8;}
+  .set-row b{width:44px; text-align:right; font-size:11.5px; color:#8ff3e2; font-variant-numeric:tabular-nums;}
+  .set-row input[type=color]{
+    width:42px; height:24px; padding:0; border:1px solid #2b3a54; border-radius:6px; background:#0d1522;
+  }
+  .set-row select{
+    flex:1; min-width:0; padding:5px 8px; font:inherit; font-size:12px; color:#dfe9fa;
+    background:#0d1522; border:1px solid #2b3a54; border-radius:8px;
+  }
+  .set-row input[type=checkbox]{width:16px; height:16px; accent-color:#2ee6c8;}
+  .set-note{font-size:11px; color:#7f90aa; line-height:1.6; margin:8px 0 4px;}
+  .set-sep{height:1px; background:#1c2940; margin:8px 0;}
+
+  /* ---------- 窄窗口（必须放在最后，否则被前面的同名规则覆盖） ---------- */
+  @media (max-width: 980px){
+    .main{grid-template-columns:minmax(0,1fr) 214px;}
+    .side{padding:14px 10px; gap:4px;}
+    .ring{width:88px; height:88px;}
+    .ring-num{font-size:21px;}
+    .ring-label{font-size:11px;}
+    .metrics{margin-top:8px; gap:5px;}
+    .mrow{font-size:11.5px;}
+    .hint{font-size:12.5px; padding:8px; min-height:36px; margin-top:8px;}
+    .lane-head{font-size:10.5px; gap:10px;}
+    .tip{display:none;}          /* 窄窗口放不下文字说明，改为切档时用 toast 提示 */
+    .settings{right:10px; bottom:112px; width:calc(100vw - 20px); max-height:60vh;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="head">
+    <div class="brand"><b>唱学</b><span>singplayer</span></div>
+    <div class="now">
+      <span class="dot off" id="micDot"></span>
+      <span id="micLabel">麦克风未开启</span>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="stage">
+      <div class="bg"><i></i><i></i><i></i></div>
+      <video id="vStage" playsinline preload="auto"></video>
+      <div class="scrim"></div>
+      <div class="stage-top">
+        <span class="pill" id="tagPill">英文 · 童谣</span>
+        <span class="pill track" id="modePill">原唱 + 伴奏</span>
+        <span class="pill demo" id="srcPill">演示模式 · 示范曲现场合成</span>
+      </div>
+      <div class="lyrics">
+        <div class="line-en">
+          <div class="base" id="lyrBase">Twinkle, twinkle, little star,</div>
+          <div class="fill" id="lyrFill"><span id="lyrSpan">Twinkle, twinkle, little star,</span></div>
+        </div>
+        <div class="line-zh" id="lyrZh">一闪一闪亮晶晶</div>
+        <button class="readbtn" id="readLine" title="朗读这一句">▶ 读这句</button>
+      </div>
+      <canvas class="wave" id="waveCv"></canvas>
+
+      <div class="importer" id="importer" hidden>
+        <div class="imp-title" id="impTitle">打开本地视频 / 音频</div>
+        <div class="imp-sub" id="impSub">文件只在本地解码，不上传任何地方</div>
+        <div class="imp-meta" id="impMeta" hidden>
+          <span>Lady Gaga · 2018</span>
+          <span>3:30</span>
+          <span>C 大调（A 小调）</span>
+          <span>65 BPM · 4/4</span>
+          <span>Am – F – C – G</span>
+          <span>音域 G3–E5</span>
+        </div>
+
+        <label class="imp-drop" id="dropZone">
+          <input type="file" id="fileInput" accept="video/*,audio/*" hidden>
+          <b>选择文件，或直接拖进来</b>
+          <span>MP4 / MOV / MKV / MP3 / WAV / M4A 都行。视频会播画面，音频会走同一套音高轨。</span>
+        </label>
+
+        <div class="imp-tools">
+          <input class="imp-query" id="impQuery" placeholder="歌名（可加歌手），默认取文件标题，可改">
+          <button id="btnLyricSearch" title="从 LRCLIB 公开接口按歌名搜歌词，结果填入歌词框由你确认（需联网）">🔎 搜歌词</button>
+          <button id="btnLyricApply" title="把歌词框里的歌词铺到台阶上，跟着唱">＋ 加入台阶</button>
+          <button id="btnLyricTrans" title="给台阶上的词和整句补中文翻译（公开机翻接口，无需密钥）">翻译歌词</button>
+          <button id="btnLyricClear" title="清空歌词框">清空</button>
+          <span class="imp-src" id="impLyricSrc"></span>
+        </div>
+
+        <textarea class="imp-lyr" id="impLyrics"
+          placeholder="可选：粘贴歌词，一行一句；或点「搜歌词」自动填入再自己改。只存在本地，不上传。不填也能练，台阶轨照样会生成。"></textarea>
+
+        <p class="imp-note" id="impNote">
+          为什么不直接内置原曲：这首歌的录音和歌词都有版权，页面里内置就等于分发。
+          所以改成<b>你带文件、我来扒谱</b>——文件不出本机，音高轨由页面实时分析生成。
+          歌词来自公开接口（LRCLIB），仅个人学习用；搜完或粘贴完，点<b>「＋ 加入台阶」</b>就能把词铺到台阶上跟着唱。
+          歌词的「大模型生成」这半条腿，要等唱学<b>并入外星人AI 桌面端</b>（需要接入大模型）才能跑；
+          本演示页是零依赖单文件，先把「网络搜索对比」这条腿做实，<b>不伪造</b>大模型结果。
+        </p>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="ring">
+        <svg viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#2ee6c8"/>
+              <stop offset="1" stop-color="#7c8bff"/>
+            </linearGradient>
+          </defs>
+          <circle class="bgc" cx="60" cy="60" r="52"/>
+          <circle class="fgc" id="ringFg" cx="60" cy="60" r="52"
+                  stroke-dasharray="326.7" stroke-dashoffset="326.7"/>
+        </svg>
+        <div class="ring-num"><span id="ringNum">0</span><small>%</small></div>
+      </div>
+      <div class="ring-label">这一句踩在音上的时间</div>
+
+      <div class="metrics">
+        <div class="mrow"><span>当前句</span><b id="mLine">1 / 6</b></div>
+        <div class="mrow"><span>进度</span><b id="mTime">0.0s</b></div>
+        <div class="mrow"><span>音高偏差</span><b id="mCents">—</b></div>
+      </div>
+
+      <div class="hint idle" id="hint">点「开麦」，跟着台阶唱</div>
+      <div class="tip" id="tip">建议戴耳机。外放时麦克风会听到原唱，曲线会失真。</div>
+    </aside>
+  </div>
+
+  <div class="lane">
+    <div class="lane-head">
+      <div class="lg"><i class="a"></i><span>该唱的音（台阶）</span></div>
+      <div class="lg"><i class="b"></i><span>你 · 在调</span></div>
+      <div class="lg"><i class="c"></i><span>你 · 飘了</span></div>
+      <div class="sp">横轴时间 · 纵轴音高</div>
+    </div>
+    <canvas id="laneCv"></canvas>
+    <button class="word-tts" id="wordTts" hidden title="朗读这个词">▶</button>
+  </div>
+
+  <div class="bar">
+    <div class="prog"><i id="progFill"></i></div>
+    <button class="play" id="btnPlay" aria-label="播放">▶</button>
+    <div class="seg" id="modeSeg">
+      <button data-mode="both" class="on">原唱</button>
+      <button data-mode="voc">清唱</button>
+      <button data-mode="acc">伴奏</button>
+      <button data-mode="cancel">消原音</button>
+    </div>
+    <div class="seg" id="speedSeg">
+      <button data-rate="1" class="on">1.0×</button>
+      <button data-rate="0.85">0.85×</button>
+      <button data-rate="0.7">0.7×</button>
+    </div>
+    <button id="btnLoop">单句循环</button>
+    <button id="btnLoopAll" title="整首/列表的循环方式">顺序播放</button>
+    <button id="btnRestart">重来</button>
+    <button id="btnMic">开麦</button>
+    <button id="btnRec" title="把你的歌声录下来">● 录音</button>
+    <div class="spacer"></div>
+    <div class="vol" title="麦克风输入电平"><i id="volFill"></i></div>
+    <div class="seg" id="songSeg">
+      <button data-song="twinkle" class="on">小星星</button>
+      <button data-song="joy">欢乐颂</button>
+      <button data-song="ladygaga" title="Always Remember Us This Way · 需要你本地的音频/视频文件">Lady Gaga</button>
+    </div>
+    <button id="btnOpen" title="打开本地视频或音频文件">＋ 打开文件</button>
+    <button id="btnLyrics" title="搜歌词 / 粘贴歌词，铺到台阶上">📝 歌词</button>
+    <button id="btnSet" title="显示与播放设置">⚙ 设置</button>
+  </div>
+</div>
+
+<div class="settings" id="settings" hidden>
+  <div class="set-head">
+    <b>显示与播放</b>
+    <button id="setReset" title="恢复默认">恢复默认</button>
+    <button id="setClose" title="关闭">✕</button>
+  </div>
+
+  <div class="set-row">
+    <span>台阶字号</span>
+    <input type="range" id="setWordScale" min="0.7" max="1.8" step="0.1" value="1">
+    <b id="setWordScaleVal">1.0×</b>
+  </div>
+  <div class="set-row">
+    <span>歌词字号</span>
+    <input type="range" id="setLyricScale" min="0.8" max="1.6" step="0.05" value="1">
+    <b id="setLyricScaleVal">1.0×</b>
+  </div>
+  <div class="set-row">
+    <span>英文颜色</span>
+    <input type="color" id="setEnColor" value="#e9f0fd">
+    <span style="margin-left:auto;color:#7f90aa;font-size:11px">台阶上方</span>
+  </div>
+  <div class="set-row">
+    <span>中文颜色</span>
+    <input type="color" id="setZhColor" value="#bfe9ff">
+    <span style="margin-left:auto;color:#7f90aa;font-size:11px">台阶下方</span>
+  </div>
+
+  <div class="set-sep"></div>
+
+  <div class="set-row">
+    <span>默认倍速</span>
+    <select id="setRate">
+      <option value="1">1.0×（原速）</option>
+      <option value="0.85">0.85×</option>
+      <option value="0.7">0.7×</option>
+    </select>
+  </div>
+  <div class="set-row">
+    <span>默认音轨</span>
+    <select id="setMode">
+      <option value="both">原唱 + 伴奏</option>
+      <option value="voc">纯人声（清唱）</option>
+      <option value="acc">只要伴奏</option>
+      <option value="cancel">消原音</option>
+    </select>
+  </div>
+  <div class="set-row">
+    <span>单句循环</span>
+    <input type="checkbox" id="setLoop" style="margin-left:auto">
+  </div>
+  <div class="set-row">
+    <span>列表循环</span>
+    <select id="setLoopMode">
+      <option value="off">顺序播放一遍</option>
+      <option value="one">单曲循环</option>
+      <option value="all">列表循环</option>
+    </select>
+  </div>
+  <div class="set-row">
+    <span>显示已唱过的词</span>
+    <input type="checkbox" id="setPast" checked style="margin-left:auto">
+  </div>
+  <div class="set-row">
+    <span>逐词中文（台阶下）</span>
+    <input type="checkbox" id="setShowWordZh" checked style="margin-left:auto">
+  </div>
+  <div class="set-row">
+    <span>整句中文（顶部）</span>
+    <input type="checkbox" id="setShowSentZh" checked style="margin-left:auto">
+  </div>
+  <div class="set-row">
+    <span>自动翻译（机器）</span>
+    <input type="checkbox" id="setTransZh" checked style="margin-left:auto">
+  </div>
+  <p class="set-note">逐词中文＝台阶上每个词下面的中文；整句中文＝顶部整句的中文意思（不是按词拼的）。翻译走公开机翻接口（无需密钥），个别词义可能不准。</p>
+
+  <div class="set-sep"></div>
+
+  <div class="set-row">
+    <span>录音格式</span>
+    <select id="setRecFmt">
+      <option value="wav">WAV（无损 · 未压缩）</option>
+      <option value="webm">WebM Opus（压缩 · 体积小）</option>
+    </select>
+  </div>
+  <div class="set-row">
+    <span>连音乐一起录</span>
+    <input type="checkbox" id="setRecMusic" checked style="margin-left:auto">
+  </div>
+  <p class="set-note">取消勾选就是「只录我的声音」：清唱、干声。
+  点「● 录音」开始，再点一次停止并自动下载。MP3 需要额外的编码器库，这一版先不做。</p>
+  <p class="set-note">改完立刻生效，存在这台机器的浏览器里（不会上传）。连点两下台阶上的单词＝反复朗读，再点一下停。</p>
+</div>
+
+<div class="settings" id="lyricPanel" hidden>
+  <div class="set-head">
+    <b>歌词 → 台阶</b>
+    <button id="lpClose" title="关闭">✕</button>
+  </div>
+  <div class="imp-tools" style="width:100%">
+    <input class="imp-query" id="lpQuery" placeholder="歌名（可加歌手）" style="min-width:0">
+    <button id="lpSearch" title="从 LRCLIB 公开接口按歌名搜歌词（需联网）">🔎 搜歌词</button>
+    <button id="lpClear" title="清空下面的歌词框">清空</button>
+  </div>
+  <textarea class="imp-lyr" id="lpLyrics"
+    placeholder="搜完会填到这里，也可以直接粘贴，一行一句。改完点下面的「＋ 加入台阶」。"
+    style="width:100%; height:76px; margin-top:6px"></textarea>
+  <div class="lp-src" id="lpLyricSrc"></div>
+  <button id="lpApply" title="把这里的歌词铺到台阶上（跟随音符滚动）">＋ 加入台阶</button>
+  <button id="lpTrans" title="给台阶上的词和整句补中文翻译（公开机翻接口，无需密钥）">翻译歌词</button>
+  <p class="set-note">搜或粘贴后，点「＋ 加入台阶」：一行歌词对应一段，词会铺到台阶上方、跟随音符滚动，跟着唱就能对照。歌词仅个人学习用。</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   1. 曲库：两首公有领域示范曲（旋律与歌词均为 PD）
+   ========================================================= */
+const SEMI = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function noteToMidi(name){
+  const m = /^([A-G])(#|b)?(-?\d)$/.exec(name);
+  let v = SEMI[m[1]];
+  if (m[2] === '#') v++;
+  if (m[2] === 'b') v--;
+  return v + (parseInt(m[3],10) + 1) * 12;
+}
+
+const SONGS = {
+  twinkle:{
+    id:'twinkle',
+    title:'Twinkle Twinkle Little Star',
+    tag:'英文 · 童谣 · 100 BPM',
+    bpm:100,
+    lang:'en-US',
+    lines:[
+      {text:'Twinkle, twinkle, little star,', zh:'一闪一闪亮晶晶', notes:'C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2', chords:['C','C'],
+       words:[{en:'Twinkle',zh:'闪烁',n:2},{en:'twinkle',zh:'闪烁',n:2},{en:'little',zh:'小小的',n:2},{en:'star',zh:'星星',n:1}]},
+      {text:'How I wonder what you are.',     zh:'我多想知道你是什么', notes:'F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2', chords:['F','C'],
+       words:[{en:'How',zh:'多么',n:1},{en:'I',zh:'我',n:1},{en:'wonder',zh:'想知道',n:2},{en:'what',zh:'什么',n:1},{en:'you',zh:'你',n:1},{en:'are',zh:'是',n:1}]},
+      {text:'Up above the world so high,',    zh:'高高挂在世界之上',   notes:'G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2', chords:['C','G'],
+       words:[{en:'Up',zh:'在',n:1},{en:'above',zh:'上方',n:2},{en:'the',zh:'这',n:1},{en:'world',zh:'世界',n:1},{en:'so',zh:'如此',n:1},{en:'high',zh:'高',n:1}]},
+      {text:'Like a diamond in the sky.',     zh:'像天上的一颗钻石',   notes:'G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2', chords:['C','G'],
+       words:[{en:'Like',zh:'像',n:1},{en:'a',zh:'一颗',n:1},{en:'diamond',zh:'钻石',n:2},{en:'in',zh:'挂在',n:1},{en:'the',zh:'这',n:1},{en:'sky',zh:'天空',n:1}]},
+      {text:'Twinkle, twinkle, little star,', zh:'一闪一闪亮晶晶',     notes:'C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2', chords:['C','C'],
+       words:[{en:'Twinkle',zh:'闪烁',n:2},{en:'twinkle',zh:'闪烁',n:2},{en:'little',zh:'小小的',n:2},{en:'star',zh:'星星',n:1}]},
+      {text:'How I wonder what you are.',     zh:'我多想知道你是什么', notes:'F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2', chords:['F','C'],
+       words:[{en:'How',zh:'多么',n:1},{en:'I',zh:'我',n:1},{en:'wonder',zh:'想知道',n:2},{en:'what',zh:'什么',n:1},{en:'you',zh:'你',n:1},{en:'are',zh:'是',n:1}]}
+    ]
+  },
+  joy:{
+    id:'joy',
+    title:'An die Freude (Ode to Joy)',
+    tag:'德文 · 古典 · 100 BPM',
+    bpm:100,
+    lang:'de-DE',
+    lines:[
+      {text:'Freude, schöner Götterfunken,', zh:'欢乐，美丽的神的火花', notes:'E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1', chords:['C','G'],
+       words:[{en:'Freude',zh:'欢乐',n:2},{en:'schöner',zh:'美丽的',n:2},{en:'Götter',zh:'众神的',n:2},{en:'funken',zh:'火花',n:2}]},
+      {text:'Tochter aus Elysium,',          zh:'极乐世界的女儿',       notes:'C4:1 C4:1 D4:1 E4:1 E4:1 D4:1 D4:2', chords:['C','G'],
+       words:[{en:'Tochter',zh:'女儿',n:2},{en:'aus',zh:'来自',n:1},{en:'Elysium',zh:'极乐世界',n:4}]},
+      {text:'Wir betreten feuertrunken,',    zh:'我们醉于火焰般的热忱', notes:'E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1', chords:['C','G'],
+       words:[{en:'Wir',zh:'我们',n:1},{en:'betreten',zh:'走进',n:3},{en:'feuer',zh:'火焰',n:2},{en:'trunken',zh:'沉醉',n:2}]},
+      {text:'Himmlische, dein Heiligtum!',   zh:'圣洁者，进入你的圣殿', notes:'C4:1 C4:1 D4:1 E4:1 D4:1 C4:1 C4:2', chords:['C','C'],
+       words:[{en:'Himmlische',zh:'圣洁的',n:4},{en:'dein',zh:'你的',n:1},{en:'Heiligtum',zh:'圣殿',n:2}]}
+    ]
+  },
+  /* 版权曲目：只放事实性元数据（曲名/年份/调性/速度/和弦进行），
+     旋律、歌词、录音都不内置，由用户带本地文件来，页面现场分析。 */
+  ladygaga:{
+    id:'ladygaga',
+    title:'Always Remember Us This Way',
+    artist:'Lady Gaga',
+    tag:'Lady Gaga · 2018 · 需本地文件',
+    bpm:65,
+    lang:'en-US',
+    import:true,
+    meta:[
+      'Lady Gaga · 2018',
+      '3:30',
+      'C 大调（A 小调）',
+      '65 BPM · 4/4',
+      'Am – F – C – G',
+      '音域 G3–E5'
+    ],
+    lines:[]
+  }
+};
+
+function buildSong(raw){
+  const beat = 60 / raw.bpm;
+  let t = 0;
+  const lines = [], notes = [];
+  raw.lines.forEach((ln, li) => {
+    const start = t;
+    const nl = [];
+    ln.notes.trim().split(/\s+/).forEach(tok => {
+      const [name, b] = tok.split(':');
+      const d = beat * Number(b);
+      const n = { t, d, midi: noteToMidi(name), line: li };
+      nl.push(n); notes.push(n);
+      t += d;
+    });
+    /* 单词 → 音符：一个词占 n 个音，标签挂在词组的第一个音上，
+       于是它能跟着时间轴一起滚，中文翻译贴在台阶下方 */
+    let ni = 0;
+    (ln.words || []).forEach(w => {
+      const grp = nl.slice(ni, ni + w.n);
+      if (!grp.length) return;
+      grp[0].word = {
+        en: w.en, zh: w.zh,
+        start: grp[0].t,
+        end: grp[grp.length - 1].t + grp[grp.length - 1].d
+      };
+      ni += w.n;
+    });
+    lines.push({ text:ln.text, zh:ln.zh, chords:ln.chords, words:ln.words, start, end:t, notes:nl });
+  });
+  const mids = notes.map(n => n.midi);
+  return {
+    ...raw, lines, notes, beat, duration:t,
+    minMidi: Math.min(...mids), maxMidi: Math.max(...mids)
+  };
+}
+
+/* =========================================================
+   2. 音频合成（OfflineAudioContext，零素材依赖）
+   ========================================================= */
+function makeIR(ctx, seconds, decay){
+  const len = Math.floor(ctx.sampleRate * seconds);
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++){
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1) * Math.pow(1 - i/len, decay);
+  }
+  return buf;
+}
+
+function midiToHz(m){ return 440 * Math.pow(2, (m - 69) / 12); }
+
+function panNode(off, pan){
+  if (!off.createStereoPanner){
+    const g = off.createGain(); g.gain.value = 1; return g;   // 老浏览器兜底：退化成中置
+  }
+  const p = off.createStereoPanner(); p.pan.value = pan; return p;
+}
+
+/* --- 旋律（"人声"）：严格中置，才谈得上相位消除 --- */
+function addLead(off, dest, n){
+  const f = midiToHz(n.midi);
+  const t0 = n.t, t1 = n.t + n.d;
+  const peak = 0.30;
+
+  const g = off.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(peak, t0 + 0.03);
+  g.gain.exponentialRampToValueAtTime(peak * 0.55, t0 + Math.min(0.20, n.d * 0.5));
+  g.gain.setValueAtTime(peak * 0.55, Math.max(t0 + 0.21, t1 - 0.04));
+  g.gain.exponentialRampToValueAtTime(0.0001, t1 + 0.18);
+
+  const lp = off.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 4600; lp.Q.value = 0.4;
+  g.connect(lp); lp.connect(dest);
+
+  const partials = [[1, 1.00, 'triangle'], [2, 0.22, 'sine'], [3, 0.09, 'sine']];
+  const oscs = [];
+  for (const [mul, amp, type] of partials){
+    const o = off.createOscillator(); o.type = type; o.frequency.value = f * mul;
+    const og = off.createGain(); og.gain.value = amp;
+    o.connect(og); og.connect(g);
+    oscs.push(o);
+  }
+
+  const lfo = off.createOscillator(); lfo.frequency.value = 5.1;
+  const lg  = off.createGain(); lg.gain.value = 5;
+  lfo.connect(lg);
+  oscs.forEach(o => lg.connect(o.detune));
+
+  const stop = t1 + 0.24;
+  oscs.forEach(o => { o.start(t0); o.stop(stop); });
+  lfo.start(t0); lfo.stop(stop);
+}
+
+/* --- 伴奏：和弦垫（右）/ 琶音（左）/ 贝斯 + 底鼓（中置）/ 踩镲（右） --- */
+const CHORD_QUALITY = { '':[0,4,7], 'm':[0,3,7], '7':[0,4,7,10], 'maj7':[0,4,7,11], 'sus4':[0,5,7] };
+
+function chordMidi(name){
+  const m = /^([A-G])(#|b)?(maj7|m7|7|m|sus4)?$/.exec(String(name || 'C').trim());
+  if (!m) return [60, 64, 67];
+  let r = SEMI[m[1]];
+  if (m[2] === '#') r++;
+  if (m[2] === 'b') r--;
+  const base = 60 + ((r % 12) + 12) % 12;          // C4 = 60
+  const q = m[3] || '';
+  const ivs = CHORD_QUALITY[q] || (q.charAt(0) === 'm' ? CHORD_QUALITY['m'] : CHORD_QUALITY['']);
+  return ivs.map(i => base + i);
+}
+
+function addPad(off, dest, t0, dur, midi, peak){
+  const f = midiToHz(midi);
+  const g = off.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(peak, t0 + Math.min(0.26, dur * 0.4));
+  g.gain.setValueAtTime(peak, Math.max(t0 + 0.3, t0 + dur - 0.14));
+  g.gain.linearRampToValueAtTime(0.0001, t0 + dur + 0.14);
+  g.connect(dest);
+
+  const o1 = off.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = f;
+  const lp = off.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1600; lp.Q.value = 0.6;
+  const og1 = off.createGain(); og1.gain.value = 0.5;
+  o1.connect(lp); lp.connect(og1); og1.connect(g);
+
+  const o2 = off.createOscillator(); o2.type = 'triangle'; o2.frequency.value = f * 1.004;
+  const og2 = off.createGain(); og2.gain.value = 0.5;
+  o2.connect(og2); og2.connect(g);
+
+  const stop = t0 + dur + 0.22;
+  o1.start(t0); o2.start(t0); o1.stop(stop); o2.stop(stop);
+}
+
+function addPluck(off, dest, t0, midi, peak, len){
+  const g = off.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(peak, t0 + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(0.08, len));
+  g.connect(dest);
+
+  const o = off.createOscillator(); o.type = 'triangle'; o.frequency.value = midiToHz(midi);
+  o.connect(g); o.start(t0); o.stop(t0 + Math.max(0.1, len) + 0.04);
+}
+
+function addBass(off, dest, t0, dur, midi, peak){
+  const f = midiToHz(midi);
+  const g = off.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(peak, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(peak * 0.55, t0 + dur * 0.6);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  g.connect(dest);
+
+  const o1 = off.createOscillator(); o1.type = 'sine'; o1.frequency.value = f;
+  const o2 = off.createOscillator(); o2.type = 'triangle'; o2.frequency.value = f * 2;
+  const g2 = off.createGain(); g2.gain.value = 0.16;
+  o1.connect(g); o2.connect(g2); g2.connect(g);
+
+  o1.start(t0); o2.start(t0); o1.stop(t0 + dur + 0.05); o2.stop(t0 + dur + 0.05);
+}
+
+function addKick(off, dest, t0, peak){
+  const g = off.createGain();
+  g.gain.setValueAtTime(peak, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+  g.connect(dest);
+
+  const o = off.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(150, t0);
+  o.frequency.exponentialRampToValueAtTime(48, t0 + 0.12);
+  o.connect(g); o.start(t0); o.stop(t0 + 0.22);
+}
+
+function makeNoise(off, sec){
+  const buf = off.createBuffer(1, Math.floor(off.sampleRate * sec), off.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+
+function addHat(off, dest, noise, t0, peak){
+  const s = off.createBufferSource(); s.buffer = noise;
+  const hp = off.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7200;
+  const g = off.createGain();
+  g.gain.setValueAtTime(peak, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07);
+  s.connect(hp); hp.connect(g); g.connect(dest);
+  s.start(t0); s.stop(t0 + 0.1);
+}
+
+/* 人声轨：旋律 + 一点房间感，左右等量写入 → 真中置 */
+async function renderVocal(bs){
+  const sr = 44100;
+  const off = new OfflineAudioContext(2, Math.ceil(sr * (bs.duration + 1.4)), sr);
+
+  const master = off.createGain(); master.gain.value = 0.9; master.connect(off.destination);
+
+  const rev = off.createConvolver(); rev.buffer = makeIR(off, 1.2, 2.2);
+  const revG = off.createGain(); revG.gain.value = 0.14;
+  rev.connect(revG); revG.connect(master);
+
+  const bus = off.createGain(); bus.gain.value = 0.85;
+  bus.connect(master); bus.connect(rev);
+
+  bs.notes.forEach(n => addLead(off, bus, n));
+  return await off.startRendering();
+}
+
+/* 伴奏轨：刻意做成"两侧宽、中间窄"，与真实混音里"人声在中置"一致 */
+async function renderAccomp(bs){
+  const sr = 44100;
+  const off = new OfflineAudioContext(2, Math.ceil(sr * (bs.duration + 1.4)), sr);
+
+  const master = off.createGain(); master.gain.value = 0.88; master.connect(off.destination);
+
+  const rev = off.createConvolver(); rev.buffer = makeIR(off, 1.5, 2.6);
+  const revG = off.createGain(); revG.gain.value = 0.20;
+  rev.connect(revG); revG.connect(master);
+
+  const padBus = off.createGain(); padBus.gain.value = 0.62;
+  const padPan = panNode(off, 0.82);
+  padBus.connect(padPan); padPan.connect(master); padPan.connect(rev);
+
+  const arpBus = off.createGain(); arpBus.gain.value = 0.66;
+  const arpPan = panNode(off, -0.82);
+  arpBus.connect(arpPan); arpPan.connect(master); arpPan.connect(rev);
+
+  const bassBus = off.createGain(); bassBus.gain.value = 0.70; bassBus.connect(master);
+  const drumBus = off.createGain(); drumBus.gain.value = 0.52; drumBus.connect(master);
+
+  const hatBus = off.createGain(); hatBus.gain.value = 0.50;
+  const hatPan = panNode(off, 0.90);
+  hatBus.connect(hatPan); hatPan.connect(master);
+
+  const noise = makeNoise(off, 0.12);
+  const beat = bs.beat;
+  const eighth = beat / 2;
+  const pattern = [0, 1, 2, 1, 2, 1, 0, 1];
+
+  bs.lines.forEach(ln => {
+    const chords = (ln.chords && ln.chords.length) ? ln.chords : ['C'];
+    const segLen = (ln.end - ln.start) / chords.length;
+
+    chords.forEach((ch, ci) => {
+      const cs = ln.start + ci * segLen;
+      const tones = chordMidi(ch);
+
+      /* 和弦垫（右） */
+      tones.forEach(m => addPad(off, padBus, cs, segLen * 1.02, m + 12, 0.10));
+
+      /* 贝斯（中置 → 相位消除时会一起被削，真实通病） */
+      addBass(off, bassBus, cs + 0.02, Math.min(segLen * 0.45, beat * 1.7), tones[0] - 12, 0.14);
+      if (segLen > beat * 2.2){
+        addBass(off, bassBus, cs + beat * 2, Math.min(segLen * 0.42, beat * 1.6), tones[0] - 12, 0.11);
+      }
+
+      /* 琶音（左）+ 每拍踩镲 */
+      let k = 0;
+      for (let tt = cs; tt < cs + segLen - 0.02; tt += eighth){
+        addPluck(off, arpBus, tt, tones[pattern[k % pattern.length]] + 12, 0.19, eighth * 0.95);
+        if (k % 2 === 0) addHat(off, hatBus, noise, tt, 0.06);
+        k++;
+      }
+
+      /* 底鼓（中置） */
+      addKick(off, drumBus, cs + 0.02, 0.26);
+      if (segLen > beat * 2.2) addKick(off, drumBus, cs + beat * 2, 0.20);
+    });
+  });
+
+  return await off.startRendering();
+}
+
+async function renderSong(bs){
+  const [voc, acc] = await Promise.all([renderVocal(bs), renderAccomp(bs)]);
+  return { voc, acc };
+}
+
+function computePeaks(bufs, count){
+  const out = new Float32Array(count);
+  for (const buf of bufs){
+    const chs = [];
+    for (let c = 0; c < buf.numberOfChannels; c++) chs.push(buf.getChannelData(c));
+    const step = Math.max(1, Math.floor(buf.length / count));
+    for (let i = 0; i < count; i++){
+      let m = 0;
+      const base = i * step;
+      for (const d of chs){
+        for (let j = 0; j < step; j += 3){
+          const v = Math.abs(d[base + j] || 0);
+          if (v > m) m = v;
+        }
+      }
+      if (m > out[i]) out[i] = m;
+    }
+  }
+  return out;
+}
+
+/* =========================================================
+   3. 音高检测（自相关 + 抛物线插值）
+   ========================================================= */
+const pitchBuf = new Float32Array(2048);
+
+function detectPitch(buf, sr){
+  let rms = 0;
+  for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / buf.length);
+  if (rms < 0.008) return 0;
+
+  const N = buf.length;
+  const minLag = Math.floor(sr / 1100);
+  const maxLag = Math.floor(sr / 75);
+  const scores = new Float32Array(maxLag + 2);
+
+  for (let lag = minLag; lag <= maxLag; lag++){
+    let s = 0;
+    const lim = N - lag;
+    for (let i = 0; i < lim; i += 2) s += buf[i] * buf[i + lag];
+    scores[lag] = s;
+  }
+
+  let maxS = 0;
+  for (let lag = minLag; lag <= maxLag; lag++) if (scores[lag] > maxS) maxS = scores[lag];
+  if (maxS <= 0) return 0;
+
+  let best = -1;
+  for (let lag = minLag + 1; lag < maxLag; lag++){
+    if (scores[lag] >= 0.88 * maxS && scores[lag] > scores[lag-1] && scores[lag] >= scores[lag+1]){
+      best = lag; break;
+    }
+  }
+  if (best < 0){
+    for (let lag = minLag; lag <= maxLag; lag++) if (scores[lag] === maxS) { best = lag; break; }
+  }
+  if (best < 0) return 0;
+
+  const y1 = scores[best-1] || 0, y2 = scores[best], y3 = scores[best+1] || 0;
+  const den = y1 - 2*y2 + y3;
+  const shift = den !== 0 ? 0.5 * (y1 - y3) / den : 0;
+  const period = best + shift;
+  if (period <= 0) return 0;
+
+  const f = sr / period;
+  return (f >= 70 && f <= 1200) ? f : 0;
+}
+
+const hzToMidi = (f) => 69 + 12 * Math.log2(f / 440);
+
+/* =========================================================
+   3b. 本地文件：解码 + 真实的「扒谱」
+   静音切句用能量包络算，音高用逐帧自相关算，没有一处是画上去的假数据。
+   ========================================================= */
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+function fmtTime(sec){
+  const s = Math.max(0, Math.round(sec || 0));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function decodeLocalFile(file){
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => actx.decodeAudioData(fr.result, res, () => rej(new Error('decode')));
+    fr.onerror = () => rej(new Error('read'));
+    fr.readAsArrayBuffer(file);
+  });
+}
+
+/* 单声道 8 kHz + 一阶高通(×2, ~110 Hz) + 一阶低通(×2, ~3.4 kHz)
+   目的：压掉底鼓和镲的能量，留下人声/主旋律所在的频段 */
+function toAnalysisSignal(buf){
+  const sr = buf.sampleRate, target = 8000;
+  const ratio = Math.max(1, Math.round(sr / target));
+  const outSr = sr / ratio;
+  const chs = [];
+  for (let c = 0; c < buf.numberOfChannels; c++) chs.push(buf.getChannelData(c));
+  const nch = chs.length || 1;
+  const len = Math.floor(buf.length / ratio);
+  const out = new Float32Array(len);
+
+  const ahp = Math.exp(-2 * Math.PI * 110 / outSr);
+  const klp = 1 - Math.exp(-2 * Math.PI * 3400 / outSr);
+  let hx1 = 0, hy1 = 0, hx2 = 0, hy2 = 0, l1 = 0, l2 = 0;
+
+  for (let i = 0; i < len; i++){
+    const idx = i * ratio;
+    let x = 0;
+    for (let c = 0; c < nch; c++) x += chs[c][idx] || 0;
+    x /= nch;
+    const y1 = ahp * (hy1 + x - hx1); hx1 = x; hy1 = y1;
+    const y2 = ahp * (hy2 + y1 - hx2); hx2 = y1; hy2 = y2;
+    l1 += klp * (y2 - l1);
+    l2 += klp * (l1 - l2);
+    out[i] = l2 * 2.2;             // 补偿滤波损失的电平，喂给后面的 RMS 闸门
+  }
+  return { data: out, sr: outSr };
+}
+
+/* 用 20 ms 能量包络找静音段 → 句子边界来自音频本身，不是拍脑袋切 8 秒 */
+function phrasesFromSignal(sig, dur){
+  const { data, sr } = sig;
+  const win = Math.round(sr * 0.02);
+  const n = Math.floor(data.length / win);
+  if (n < 4) return [[0, dur]];
+
+  const env = new Float32Array(n);
+  for (let i = 0; i < n; i++){
+    let s = 0;
+    const off = i * win;
+    for (let j = 0; j < win; j++){ const v = data[off + j] || 0; s += v * v; }
+    env[i] = Math.sqrt(s / win);
+  }
+  const sorted = Array.from(env).sort((a, b) => a - b);
+  const p70 = sorted[Math.floor(n * 0.7)] || 0;
+  const thr = Math.max(0.0035, p70 * 0.20);
+
+  let segs = [], start = -1, lastSound = -1, quiet = 0;
+  for (let i = 0; i < n; i++){
+    if (env[i] > thr){
+      if (start < 0) start = i;
+      lastSound = i; quiet = 0;
+    }else{
+      quiet++;
+      if (start >= 0 && quiet * 0.02 >= 0.40){
+        segs.push([start * 0.02, (lastSound + 1) * 0.02]);
+        start = -1; quiet = 0;
+      }
+    }
+  }
+  if (start >= 0) segs.push([start * 0.02, Math.min(dur, n * 0.02)]);
+
+  segs = segs.filter(s => s[1] - s[0] >= 1.6);
+  const merged = [];
+  for (const s of segs){
+    const last = merged[merged.length - 1];
+    if (last && s[0] - last[1] < 1.2) last[1] = s[1];
+    else merged.push([s[0], s[1]]);
+  }
+  let out = merged;
+  if (out.length < 2){
+    out = [];
+    for (let t = 0; t + 6 < dur; t += 10) out.push([t, Math.min(dur, t + 10)]);
+    if (!out.length) out = [[0, dur]];
+  }
+  /* 一句太长就切段，单句循环才有意义 */
+  const fin = [];
+  for (const [a, b] of out){
+    const parts = Math.max(1, Math.ceil((b - a) / 16));
+    for (let k = 0; k < parts; k++) fin.push([a + (b - a) * k / parts, a + (b - a) * (k + 1) / parts]);
+  }
+  return fin;
+}
+
+function smoothNotes(raw, hop){
+  const n = raw.length;
+  const med = new Float32Array(n);
+  for (let i = 0; i < n; i++){
+    if (!raw[i]) continue;
+    const vals = [];
+    for (let j = -2; j <= 2; j++){
+      const k = i + j;
+      if (k >= 0 && k < n && raw[k]) vals.push(raw[k]);
+    }
+    if (vals.length < 2){ med[i] = raw[i]; continue; }
+    vals.sort((a, b) => a - b);
+    const m = vals[Math.floor(vals.length / 2)];
+    med[i] = Math.abs(m - raw[i]) <= 1.6 ? m : raw[i];   // 只修抖动，不跟着八度错跳跑
+  }
+
+  const notes = [];
+  let cur = null;
+  for (let i = 0; i < n; i++){
+    const t = i * hop;
+    if (!med[i]){
+      if (cur && t - (cur.t + cur.d) >= 0.06){
+        if (cur.d >= 0.10) notes.push(cur);
+        cur = null;
+      }
+      continue;
+    }
+    const m = Math.round(med[i]);
+    if (cur && Math.abs(cur.midi - m) <= 0.51){
+      cur.d = t + hop - cur.t;
+    }else{
+      if (cur && cur.d >= 0.10) notes.push(cur);
+      cur = { t, d: hop, midi: m };
+    }
+  }
+  if (cur && cur.d >= 0.10) notes.push(cur);
+
+  for (let i = 1; i < notes.length; i++){
+    const a = notes[i - 1], b = notes[i];
+    const gap = b.t - (a.t + a.d);
+    if (gap > 0 && gap < 0.16) a.d += gap;
+  }
+  return notes.filter(x => x.midi >= 36 && x.midi <= 90);
+}
+
+async function pitchesFromSignal(sig, onProgress){
+  const { data, sr } = sig;
+  const N = 1024, HOP = Math.round(sr * 0.01);
+  const nFrames = Math.max(0, Math.floor((data.length - N) / HOP));
+  const raw = new Float32Array(nFrames);
+  const frame = new Float32Array(N);
+
+  for (let f = 0; f < nFrames; f++){
+    const off = f * HOP;
+    let e = 0;
+    for (let i = 0; i < N; i++){ const v = data[off + i]; frame[i] = v; e += v * v; }
+    if (Math.sqrt(e / N) > 0.009){
+      const hz = detectPitch(frame, sr);
+      if (hz > 0) raw[f] = hzToMidi(hz);
+    }
+    if ((f & 255) === 255){
+      if (onProgress) onProgress(f / nFrames);
+      await tick();
+    }
+  }
+  return smoothNotes(raw, HOP / sr);
+}
+
+function buildImportedSong(dur, name, isVideo){
+  return {
+    id:'local', title:name, tag:'', bpm:0, barless:true,
+    duration:dur, beat:0.6,
+    lines:[{ start:0, end:dur, text:'♪', zh:'' }],
+    notes:[], minMidi:55, maxMidi:76,
+    video:isVideo
+  };
+}
+
+/* =========================================================
+   4. 状态
+   ========================================================= */
+const UI_FONT = 'ui-sans-serif,system-ui,"Segoe UI",Roboto,"Helvetica Neue",sans-serif';
+
+/* 显示与播放设置：存在本机浏览器里，刷新后还在 */
+const SET_KEY = 'sing.settings.v1';
+const SET_DEF = {
+  wordScale:1,        // 台阶上的词字号倍数
+  lyricScale:1,       // 大歌词字号倍数
+  enColor:'#e9f0fd',  // 英文（台阶上方）
+  zhColor:'#bfe9ff',  // 中文（台阶下方）
+  rate:1,             // 默认倍速
+  mode:'both',        // 默认音轨
+  loop:false,         // 默认单句循环
+  loopMode:'off',     // off 顺序一遍 / one 单曲循环 / all 列表循环
+  showPast:true,      // 显示已唱过的词
+  recFmt:'wav',       // 录音格式：wav 无损 / webm 压缩
+  recMusic:true,      // 录音时连伴奏/原唱一起录；取消＝只录人声
+  transZh:true,       // 自动翻译：导入/加入台阶后补逐词中文 + 整句中文
+  showWordZh:true,    // 台阶上每个单词下面显示中文翻译
+  showSentZh:true     // 顶部显示整句中文意思（中英对照）
+};
+const SET = Object.assign({}, SET_DEF, (() => {
+  try { return JSON.parse(localStorage.getItem(SET_KEY)) || {}; } catch (e) { return {}; }
+})());
+SET.enActive = '#8dffe6';
+SET.zhActive = '#7dffd9';
+
+function saveSET(){
+  try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { /* 隐私模式写不了，忽略 */ }
+}
+
+const S = {
+  songKey:'twinkle',
+  bs:null,
+  voc:null,         // 旋律轨（中置）
+  acc:null,         // 伴奏轨（两侧）
+  peaks:null,
+  playing:false,
+  offset:0,
+  startedAt:0,
+  rate:1,
+  lineLoop:false,
+  mode:'both',      // both 原唱 / acc 伴奏 / cancel 消原音
+  lang:'en-US',     // 朗读用的语音语言
+  srcMode:'buffer', // buffer：合成曲走 AudioBuffer / element：本地文件走 <video>
+  imported:false,   // 是否为用户导入的真实曲目（无分离轨，acc 档不可用）
+  isVideo:false,
+  analyzing:false,
+  mic:false,
+  pitch:0,          // Hz
+  midi:0,           // float midi
+  level:0,
+  trail:[],         // {t, midi, ok}
+  lineIdx:-1,
+  inTune:0,
+  total:0,
+  curNote:null,
+  cents:null,
+  ok:false,
+  hintState:'idle',
+  viewLo:null,      // 音高窗口（按句收窄，换句平滑）
+  viewHi:null,
+  sel:null,         // 框选区间 {a,b}
+  wordHits:[],      // 每帧的词标签命中框
+  loopWord:null,    // 正在连读的词 {key,text,t0}
+  loopMode:'off',   // off 顺序一遍 / one 单曲循环 / all 列表循环
+  recording:false,
+  recSec:0
+};
+
+let actx = null, analyser = null, micStream = null, masterGain = null;
+let gainVoc = null, gainAcc = null, directGate = null, cancelGate = null;
+let srcNodes = [];
+let elSrc = null, vObjURL = null;
+let micSrc = null;                     // 麦克风源节点（录制要用）
+const vStage = document.getElementById('vStage');
+
+function ensureCtx(){
+  if (!actx){
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = actx.createGain();
+    masterGain.gain.value = 0.9;
+    masterGain.connect(actx.destination);
+    buildMixGraph();
+  }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+
+/* 人声 / 伴奏 双轨 + 一条真正的"中置相位消除"支路 */
+function buildMixGraph(){
+  gainVoc = actx.createGain();
+  gainAcc = actx.createGain();
+  const mix = actx.createGain();
+  gainVoc.connect(mix);
+  gainAcc.connect(mix);
+
+  /* 直通（原唱 / 伴奏） */
+  directGate = actx.createGain(); directGate.gain.value = 1;
+  mix.connect(directGate); directGate.connect(masterGain);
+
+  /* 消原音：out.L = L − R，out.R = R − L */
+  const split  = actx.createChannelSplitter(2);
+  const merger = actx.createChannelMerger(2);
+  const invL = actx.createGain(); invL.gain.value = -1;
+  const invR = actx.createGain(); invR.gain.value = -1;
+  mix.connect(split);
+  split.connect(merger, 0, 0);            // L → 左
+  split.connect(invR, 0, 0); invR.connect(merger, 0, 1);   // −R → 左
+  split.connect(merger, 1, 1);            // R → 右
+  split.connect(invL, 1, 0); invL.connect(merger, 0, 0);   // −L → 右
+
+  cancelGate = actx.createGain(); cancelGate.gain.value = 0;
+  merger.connect(cancelGate); cancelGate.connect(masterGain);
+
+  applyAudioMode(true);
+}
+
+const now = () => {
+  if (S.srcMode === 'element'){
+    if (!S.playing) return S.offset;
+    return Math.min(S.bs.duration || 1e9, vStage.currentTime || S.offset);
+  }
+  return S.playing ? S.offset + (actx.currentTime - S.startedAt) * S.rate : S.offset;
+};
+
+/* 本地文件走 <video>，但声音被 MediaElementSource 接进同一条混音图，
+   所以「消原音」对真实曲目同样是真的 L−R，不是假开关。 */
+function attachElement(){
+  ensureCtx();
+  if (elSrc) return;
+  elSrc = actx.createMediaElementSource(vStage);
+  elSrc.connect(gainVoc);
+}
+
+vStage.addEventListener('ended', () => {
+  if (!S.playing) return;
+  S.playing = false;
+  S.offset = S.bs ? S.bs.duration : 0;
+  setPlayIcon(false);
+  onSongEnd(true);
+});
+
+/* =========================================================
+   5. 播放控制
+   ========================================================= */
+function stopSource(){
+  for (const s of srcNodes){ try{ s.onended = null; s.stop(); }catch(e){} }
+  srcNodes = [];
+}
+
+async function play(){
+  stopSpeech();
+  if (S.srcMode === 'element'){
+    if (!vStage.src) return;
+    ensureCtx();
+    if (S.offset >= S.bs.duration - 0.05){
+      S.offset = 0; S.trail.length = 0; resetLineStats();
+      vStage.currentTime = 0;
+    }
+    if (Math.abs(vStage.currentTime - S.offset) > 0.22) vStage.currentTime = S.offset;
+    vStage.playbackRate = S.rate;
+    S.playing = true;
+    setPlayIcon(true);
+    try{
+      await vStage.play();
+    }catch(err){
+      S.playing = false; setPlayIcon(false);
+      toast('浏览器拦了自动播放，再点一次播放键。');
+    }
+    return;
+  }
+
+  if (!S.voc || !S.acc) return;
+  ensureCtx();
+  if (S.offset >= S.bs.duration - 0.05){ S.offset = 0; S.trail.length = 0; resetLineStats(); }
+  stopSource();
+
+  const from = Math.max(0, Math.min(S.offset, S.bs.duration - 0.02));
+  const t0 = actx.currentTime + 0.02;
+  const mk = (buf, dest) => {
+    const s = actx.createBufferSource();
+    s.buffer = buf;
+    s.playbackRate.value = S.rate;
+    s.connect(dest);
+    s.start(t0, from);
+    return s;
+  };
+  srcNodes = [mk(S.voc, gainVoc), mk(S.acc, gainAcc)];
+  S.startedAt = t0;
+  S.playing = true;
+  setPlayIcon(true);
+}
+
+function pause(){
+  if (!S.playing) return;
+  if (S.srcMode === 'element'){
+    S.offset = vStage.currentTime;
+    vStage.pause();
+  }else{
+    S.offset = now();
+  }
+  S.playing = false;
+  stopSource();
+  setPlayIcon(false);
+}
+
+function seek(t){
+  t = Math.max(0, Math.min(t, S.bs.duration));
+  const wasPlaying = S.playing;
+  stopSource();
+  S.offset = t;
+  S.playing = false;
+  if (S.srcMode === 'element') vStage.currentTime = t;
+  S.trail.length = 0;
+  resetLineStats();
+  if (wasPlaying) play(); else setPlayIcon(false);
+}
+
+function setPlayIcon(p){
+  document.getElementById('btnPlay').textContent = p ? '❚❚' : '▶';
+}
+
+/* =========================================================
+   5b. 音轨模式：原唱 / 伴奏 / 消原音
+   ========================================================= */
+const MODES = {
+  both: { pill:'原唱 + 伴奏', cls:'pill track',
+          tip:'原唱：旋律与伴奏一起放。先听两三遍再跟唱；外放会串音，建议戴耳机。' },
+  voc:  { pill:'纯人声 · 清唱', cls:'pill track',
+          tip:'清唱：只听歌手的原声，伴奏完全静音。适合单独练唱功、抓咬字；示范曲用合成旋律代替真歌手。' },
+  acc:  { pill:'伴奏（无人声）', cls:'pill track',
+          tip:'伴奏：只剩和声、贝斯和鼓。跟着台阶自己唱，练音准就用这一档。' },
+  cancel:{ pill:'消原音 · 相位消除', cls:'pill cancel',
+          tip:'相位消除：左右相减去掉中置人声。示范曲的旋律正好在中置，所以能全消；真歌只能消掉大部分，低频和鼓也会被一起削薄。' }
+};
+
+const MODES_IMPORTED = {
+  both:  { pill:'原唱 · 本地文件', cls:'pill track',
+           tip:'你导入的原始音轨，不做任何处理。先完整听一两遍，再切到「消原音」自己唱。' },
+  voc:   { pill:'清唱 · 需要分离', cls:'pill track',
+           tip:'真实歌曲的「纯人声」要先把人声分离出来（V3 用 UVR5）。本地文件没有分离轨，这一档暂时不可用。' },
+  acc:   { pill:'伴奏 · 需要分离', cls:'pill track',
+           tip:'真实歌曲的「伴奏」要先把人声分离出来（V3 用 UVR5）。本地文件没有分离轨，这一档暂时不可用。' },
+  cancel:{ pill:'消原音 · 相位消除', cls:'pill cancel',
+           tip:'左右声道相减，去掉落在正中间的主唱。能去掉大部分，但低频和鼓会一起被削薄，也会留残响。' }
+};
+
+function applyAudioMode(silent){
+  if (!gainVoc || !actx) return;
+  const t = actx.currentTime;
+  const CANCEL_MAKEUP = S.imported ? 1.55 : 1.8;   // 相位消除后电平掉得厉害，补一点回来
+  const set = (g, v) => { if (silent) g.gain.value = v; else g.gain.setTargetAtTime(v, t, 0.012); };
+  set(gainVoc, S.mode === 'acc' ? 0 : 1);          // 伴奏档：人声轨静音
+  set(gainAcc, S.mode === 'voc' ? 0 : 1);          // 清唱档：伴奏轨静音
+  set(directGate, S.mode === 'cancel' ? 0 : 1);
+  set(cancelGate, S.mode === 'cancel' ? CANCEL_MAKEUP : 0);
+}
+
+function setMode(mode, quiet){
+  const table = S.imported ? MODES_IMPORTED : MODES;
+  mode = table[mode] ? mode : 'both';
+  if (S.imported && (mode === 'acc' || mode === 'voc')){
+    S.mode = 'both';
+    syncModeUI(table);
+    if (!quiet) toast('真实歌曲的「伴奏/清唱」要先把人声分离出来（V3 用 UVR5），现在只能用「消原音」近似。');
+    return;
+  }
+  S.mode = mode;
+  syncModeUI(table);
+  if (!quiet && window.innerWidth <= 980) toast(table[S.mode].tip);
+  applyAudioMode(false);
+}
+
+function syncModeUI(table){
+  const cfg = table[S.mode];
+  document.querySelectorAll('#modeSeg button').forEach(b => {
+    b.classList.toggle('on', b.dataset.mode === S.mode);
+    if (b.dataset.mode === 'acc' || b.dataset.mode === 'voc') b.disabled = S.imported;
+  });
+  const pill = document.getElementById('modePill');
+  pill.textContent = cfg.pill;
+  pill.className = cfg.cls;
+  document.getElementById('tip').textContent = cfg.tip;
+}
+
+function resetLineStats(){
+  S.inTune = 0; S.total = 0;
+}
+
+function lineAt(t){
+  const L = S.bs.lines;
+  for (let i = 0; i < L.length; i++) if (t >= L[i].start && t < L[i].end) return i;
+  return t < L[0].start ? 0 : L.length - 1;
+}
+
+function noteAt(t){
+  const ns = S.bs.notes;
+  for (let i = 0; i < ns.length; i++) if (t >= ns[i].t && t < ns[i].t + ns[i].d) return ns[i];
+  return null;
+}
+
+/* =========================================================
+   6. 麦克风
+   ========================================================= */
+async function toggleMic(){
+  if (S.mic){
+    if (micStream) micStream.getTracks().forEach(t => t.stop());
+    micStream = null; analyser = null; S.mic = false; S.pitch = 0; S.midi = 0;
+    updateMicUI();
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    toast('这个浏览器不支持麦克风。用 Chrome 打开本地服务试试。');
+    return;
+  }
+  try{
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio:{ echoCancellation:true, noiseSuppression:false, autoGainControl:false, channelCount:1 }
+    });
+    const ctx = ensureCtx();
+    const src = ctx.createMediaStreamSource(micStream);
+    micSrc = src;
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = 0;
+    src.connect(analyser);          // 不接 destination，避免啸叫
+    if (micRecGain) src.connect(micRecGain);   // 只进录音总线，不进喇叭
+    S.mic = true;
+    updateMicUI();
+  }catch(err){
+    toast('麦克风打不开：' + (err && err.name ? err.name : '未知错误') + '。file:// 下浏览器可能不给权限，换成 localhost 打开。');
+  }
+}
+
+function updateMicUI(){
+  document.getElementById('btnMic').classList.toggle('on', S.mic);
+  document.getElementById('btnMic').textContent = S.mic ? '关麦' : '开麦';
+  document.getElementById('micDot').classList.toggle('off', !S.mic);
+  document.getElementById('micLabel').textContent = S.mic ? '麦克风已开启' : '麦克风未开启';
+}
+
+/* =========================================================
+   7. 分析循环
+   ========================================================= */
+const pitchHist = [];
+
+function analyzeMic(){
+  if (!analyser){ S.level = 0; S.pitch = 0; S.midi = 0; return; }
+  analyser.getFloatTimeDomainData(pitchBuf);
+  let rms = 0;
+  for (let i = 0; i < pitchBuf.length; i += 4) rms += pitchBuf[i] * pitchBuf[i];
+  rms = Math.sqrt(rms / (pitchBuf.length / 4));
+  S.level = Math.min(1, rms * 6);
+
+  const f = detectPitch(pitchBuf, actx.sampleRate);
+  if (f > 0){
+    pitchHist.push(f);
+    if (pitchHist.length > 5) pitchHist.shift();
+    const sorted = [...pitchHist].sort((a,b)=>a-b);
+    const med = sorted[Math.floor(sorted.length/2)];
+    S.pitch = med;
+    S.midi = hzToMidi(med);
+  }else{
+    pitchHist.length = 0;
+    S.pitch = 0; S.midi = 0;
+  }
+}
+
+/* =========================================================
+   8. 音高轨绘制
+   ========================================================= */
+const laneCv = document.getElementById('laneCv');
+const laneCtx = laneCv.getContext('2d');
+const waveCv = document.getElementById('waveCv');
+const waveCtx = waveCv.getContext('2d');
+
+function fit(cv){
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){
+    cv.width = Math.round(w*dpr);
+    cv.height = Math.round(h*dpr);
+  }
+  return { w, h, dpr };
+}
+
+function rr(ctx, x, y, w, h, r){
+  if (w <= 0 || h <= 0) return;
+  r = Math.min(r, h/2, w/2);
+  if (ctx.roundRect){ ctx.beginPath(); ctx.roundRect(x, y, w, h, r); return; }
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+
+function laneGeom(h, lo, hi, padTop, padBot){
+  const usable = h - padTop - padBot;
+  const semiH = usable / Math.max(1, hi - lo);
+  return { lo, hi, semiH, yOf: m => padTop + usable - (m - lo) * semiH };
+}
+
+/* 当前这一句的音域（词标签要贴上下两行字，所以窗口按句收窄，
+   至少保留 7 个半音的高度，换句时做平滑，避免跳） */
+function lineWindow(bs){
+  const t = now();
+  const ln = bs.lines[lineAt(t)];
+  let lo, hi;
+  if (ln && ln.words && ln.notes && ln.notes.length){
+    let mn = Infinity, mx = -Infinity;
+    for (const n of ln.notes){ if (n.midi < mn) mn = n.midi; if (n.midi > mx) mx = n.midi; }
+    const span = Math.max(7, mx - mn + 1);
+    const extra = span - (mx - mn);
+    lo = mn - Math.floor(extra / 2);
+    hi = mx + Math.ceil(extra / 2);
+  }else{
+    lo = bs.minMidi - 2; hi = bs.maxMidi + 2;
+  }
+  if (S.viewLo === null || !isFinite(S.viewLo)){ S.viewLo = lo; S.viewHi = hi; }
+  else{
+    const k = 0.16;
+    S.viewLo += (lo - S.viewLo) * k;
+    S.viewHi += (hi - S.viewHi) * k;
+  }
+  return { lo: S.viewLo, hi: S.viewHi };
+}
+
+function drawLane(){
+  const { w, h, dpr } = fit(laneCv);
+  const ctx = laneCtx;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+
+  if (!S.bs) return;
+  const bs = S.bs;
+  const t = now();
+  const PX = Math.max(96, Math.min(150, w / 9));
+  const playX = w * 0.34;
+  const xOf = (tt) => playX + (tt - t) * PX;
+
+  const win = lineWindow(bs);
+  const g = laneGeom(h, win.lo, win.hi, 30, 30);
+  const curLi = lineAt(t);
+  if (curLi !== S.lineIdx) setLyric(curLi);
+  S.geo = { PX, playX, t, lo: g.lo, hi: g.hi };
+
+  /* 半音网格 */
+  for (let m = g.lo; m <= g.hi; m++){
+    const y = g.yOf(m);
+    const pc = ((m % 12) + 12) % 12;
+    const isC = pc === 0;
+    ctx.beginPath();
+    ctx.moveTo(0, y); ctx.lineTo(w, y);
+    ctx.strokeStyle = isC ? 'rgba(120,160,220,.24)' : (pc === 7 ? 'rgba(100,135,185,.15)' : 'rgba(90,120,170,.09)');
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const oct = Math.floor(m/12) - 1;
+    if (isC || pc === 7){
+      ctx.fillStyle = isC ? 'rgba(150,180,220,.6)' : 'rgba(130,158,196,.34)';
+      ctx.font = (isC ? '600 ' : '') + '10px ui-monospace,Consolas,monospace';
+      ctx.fillText((isC ? 'C' : 'G') + oct, 8, y - 4);
+    }
+  }
+
+  /* 小节线 */
+  const beatsPerBar = 4;
+  const barDur = bs.beat * beatsPerBar;
+  const firstBar = Math.floor((t - 1) / barDur) * barDur;
+  for (let bt = firstBar; bt < t + w/PX + barDur; bt += barDur){
+    const x = xOf(bt);
+    if (x < -2 || x > w+2) continue;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h);
+    ctx.strokeStyle = 'rgba(120,150,200,.07)';
+    ctx.stroke();
+  }
+
+  /* 台阶 */
+  const grad = ctx.createLinearGradient(0, 0, w, 0);
+  grad.addColorStop(0, '#2ee6c8');
+  grad.addColorStop(0.55, '#5aa8ff');
+  grad.addColorStop(1, '#a06cff');
+
+  const cur = noteAt(t);
+  for (const n of bs.notes){
+    const x1 = xOf(n.t), x2 = xOf(n.t + n.d);
+    if (x2 < -40 || x1 > w + 40) continue;
+    const y = g.yOf(n.midi);
+    const bh = Math.max(7, g.semiH * 0.72);
+    if (y - bh < 2 || y + bh > h - 2) continue;      // 不出画布，避免被裁成半根
+    const bw = Math.max(5, x2 - x1 - 2.5);
+    const isCur = cur === n;
+    const isPast = x2 < playX;
+    const ghost = (bs.lines[curLi] && bs.lines[curLi].words) ? n.line !== curLi : false;
+
+    ctx.save();
+    ctx.globalAlpha = (isPast ? 0.30 : (isCur ? 1 : 0.72)) * (ghost ? 0.25 : 1);
+    if (isCur){
+      ctx.shadowColor = 'rgba(90,200,255,.85)';
+      ctx.shadowBlur = 22;
+    }
+    rr(ctx, x1 + 1, y - bh/2, bw, bh, Math.min(9, bh/2));
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.restore();
+
+    /* 顶部高光 */
+    ctx.save();
+    ctx.globalAlpha = (isPast ? 0.16 : 0.55) * (ghost ? 0.3 : 1);
+    rr(ctx, x1 + 3, y - bh/2 + 1.5, Math.max(2, bw - 4), Math.max(1.5, bh*0.16), 2);
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* 框选：在音高轨上拖一段，就能朗读选中范围内的词 */
+  if (S.sel){
+    const a = xOf(Math.min(S.sel.a, S.sel.b));
+    const b = xOf(Math.max(S.sel.a, S.sel.b));
+    if (b - a > 1){
+      ctx.fillStyle = 'rgba(46,230,200,.12)';
+      ctx.fillRect(a, 0, b - a, h);
+      ctx.strokeStyle = 'rgba(46,230,200,.5)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(a + .5, .5, b - a - 1, h - 1);
+    }
+  }
+
+  /* 单词：英文贴台阶上方，中文放在台阶下面一行；字放大、带描边，压深底也看得清 */
+  const hits = [];
+  const enSize = Math.round(20 * SET.wordScale);
+  const zhSize = Math.round(18 * SET.wordScale);
+  if (bs.notes.some(n => n.word)){
+    for (const n of bs.notes){
+      const wd = n.word;
+      if (!wd) continue;
+      /* 只给已唱到/正在唱的这句标词；下一句先藏着，免得抢当前句的注意力 */
+      if (n.line > curLi) continue;
+      const x1 = xOf(wd.start), x2 = xOf(wd.end);
+      if (x2 < -120 || x1 > w + 120) continue;
+      const gw = Math.max(40, x2 - x1 - 2);
+      const cx = x1 + (x2 - x1) / 2;
+      const by = g.yOf(n.midi);
+      const bh = Math.max(9, g.semiH * 0.62);
+      const active = t >= wd.start && t < wd.end;
+      const past = n.line < curLi;
+      if (past && !SET.showPast) continue;
+      const enY = by - bh/2 - 8;
+      const zhY = by + bh/2 + zhSize * 0.70 + 4;
+      if (zhY > h - 2) continue;
+
+      ctx.save();
+      ctx.globalAlpha = past ? 0.40 : 1;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      let fs = enSize;
+      ctx.font = '700 ' + fs + 'px ' + UI_FONT;
+      let en = wd.en;
+      while (fs > 10 && ctx.measureText(en).width > gw){
+        fs -= 0.5; ctx.font = '700 ' + fs + 'px ' + UI_FONT;
+      }
+      if (ctx.measureText(en).width > gw){
+        while (en.length > 2 && ctx.measureText(en + '…').width > gw) en = en.slice(0, -1);
+        en += '…';
+      }
+      ctx.lineWidth = Math.max(3, fs * 0.20);
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(2,10,20,.88)';
+      ctx.strokeText(en, cx, enY);
+      ctx.fillStyle = active ? SET.enActive : SET.enColor;
+      ctx.fillText(en, cx, enY);
+
+      /* 逐词中文：设置「showWordZh」关掉就不画；没翻译就空着 */
+      const showZh = SET.showWordZh && !!wd.zh;
+      let zs = zhSize;
+      ctx.font = '700 ' + zs + 'px ' + UI_FONT;
+      let zh = showZh ? wd.zh : '';
+      while (zs > 9 && ctx.measureText(zh).width > gw){
+        zs -= 0.5; ctx.font = '700 ' + zs + 'px ' + UI_FONT;
+      }
+      if (ctx.measureText(zh).width > gw){
+        while (zh.length > 1 && ctx.measureText(zh + '…').width > gw) zh = zh.slice(0, -1);
+        zh += '…';
+      }
+      ctx.lineWidth = Math.max(3, zs * 0.20);
+      ctx.strokeStyle = 'rgba(2,10,20,.88)';
+      ctx.strokeText(zh, cx, zhY);
+      ctx.fillStyle = active ? SET.zhActive : SET.zhColor;
+      ctx.fillText(zh, cx, zhY);
+      ctx.restore();
+
+      hits.push({ en: wd.en, zh: showZh ? wd.zh : '', t0: wd.start, t1: wd.end,
+                  cx, enY, zhY, x1, x2, line: n.line });
+    }
+  }
+  S.wordHits = hits;
+
+  /* 你的曲线 */
+  const trail = S.trail.filter(p => p.t > t - 3.2);
+  if (trail.length > 1){
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let i = 1; i < trail.length; i++){
+      const a = trail[i-1], b = trail[i];
+      const x1 = xOf(a.t), x2 = xOf(b.t);
+      if (x2 < -20 || x1 > w + 20) continue;
+      ctx.beginPath();
+      ctx.moveTo(x1, g.yOf(Math.max(g.lo, Math.min(g.hi, a.midi))));
+      ctx.lineTo(x2, g.yOf(Math.max(g.lo, Math.min(g.hi, b.midi))));
+      ctx.strokeStyle = b.ok ? 'rgba(64,240,190,1)' : 'rgba(255,171,74,1)';
+      ctx.lineWidth = 4.5;
+      ctx.shadowColor = b.ok ? 'rgba(64,240,190,.9)' : 'rgba(255,171,74,.9)';
+      ctx.shadowBlur = 12;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const head = trail[trail.length-1];
+    const hx = xOf(head.t);
+    const hy = g.yOf(Math.max(g.lo, Math.min(g.hi, head.midi)));
+    if (hx > -10 && hx < w + 10){
+      ctx.save();
+      ctx.beginPath(); ctx.arc(hx, hy, 6.5, 0, Math.PI*2);
+      ctx.fillStyle = head.ok ? '#7dffd9' : '#ffc06a';
+      ctx.shadowColor = head.ok ? 'rgba(64,240,190,1)' : 'rgba(255,171,74,1)';
+      ctx.shadowBlur = 18;
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /* 播放头 */
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(playX, 0); ctx.lineTo(playX, h);
+  ctx.strokeStyle = 'rgba(233,238,251,.55)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  /* 偏差读数 */
+  if (S.curNote && S.cents !== null && S.mic){
+    const txt = (S.cents > 0 ? '+' : '') + S.cents + '¢';
+    ctx.save();
+    ctx.font = '600 12px ui-monospace,Consolas,monospace';
+    const tw = ctx.measureText(txt).width;
+    const bx = playX + 14, by = 12;
+    rr(ctx, bx, by, tw + 16, 22, 7);
+    ctx.fillStyle = S.ok ? 'rgba(46,230,200,.18)' : 'rgba(255,171,74,.18)';
+    ctx.fill();
+    ctx.strokeStyle = S.ok ? 'rgba(46,230,200,.5)' : 'rgba(255,171,74,.5)';
+    ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = S.ok ? '#8ff3e2' : '#ffd39b';
+    ctx.fillText(txt, bx + 8, by + 15);
+    ctx.restore();
+  }
+}
+
+/* 波形条 */
+function drawWave(){
+  const { w, h, dpr } = fit(waveCv);
+  const ctx = waveCtx;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  if (!S.peaks) return;
+
+  const t = now();
+  const dur = S.bs.duration;
+  const p = Math.max(0, Math.min(1, t / dur));
+  const mid = h / 2;
+  const n = S.peaks.length;
+
+  for (let i = 0; i < n; i++){
+    const x = (i / n) * w;
+    const amp = S.peaks[i];
+    const bh = Math.max(1.4, amp * (h * 0.82));
+    const played = (i / n) <= p;
+    ctx.fillStyle = played ? 'rgba(46,230,200,.85)' : 'rgba(140,170,215,.28)';
+    ctx.fillRect(x, mid - bh/2, Math.max(1, w/n - 1.2), bh);
+  }
+
+  ctx.fillStyle = 'rgba(233,238,251,.75)';
+  ctx.fillRect(p * w, 0, 1.5, h);
+}
+
+/* =========================================================
+   8b. 朗读：单词 / 整句（浏览器内置语音合成，真发音，不联网）
+   ========================================================= */
+const wordTts = document.getElementById('wordTts');
+
+function pickVoice(lang){
+  if (!('speechSynthesis' in window)) return null;
+  const vs = speechSynthesis.getVoices() || [];
+  const want = String(lang || 'en-US').toLowerCase();
+  const pre = want.split('-')[0];
+  return vs.find(v => (v.lang || '').replace('_', '-').toLowerCase() === want)
+      || vs.find(v => (v.lang || '').toLowerCase().startsWith(pre))
+      || null;
+}
+
+let loopTok = 0, tapTimer = 0;
+
+function stopSpeech(){
+  loopTok++;
+  S.loopWord = null;
+  try { speechSynthesis.cancel(); } catch (e) { /* 不支持就算了 */ }
+  if (wordTts) wordTts.textContent = '▶';
+}
+
+function speak(text, lang, rate){
+  if (!('speechSynthesis' in window)){
+    toast('这个浏览器没带语音合成，换 Chrome 或 Edge 试试。');
+    return;
+  }
+  text = String(text || '').trim();
+  if (!text) return;
+  stopSpeech();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang || S.lang || 'en-US';
+  const v = pickVoice(u.lang);
+  if (v) u.voice = v;
+  u.rate = rate || 0.85;
+  speechSynthesis.speak(u);
+}
+
+/* 连读一个词：一直重复，直到再点同一个词（或点了别处）。
+   target = { h, part }，part 为 en / zh —— 英文和中文各读各的。 */
+function toggleWordLoop(target){
+  if (!target) return;
+  clearTimeout(tapTimer);
+  const key = loopKey(target.h, target.part);
+  if (S.loopWord && S.loopWord.key === key){ stopSpeech(); toast('停止连读'); return; }
+  if (!('speechSynthesis' in window)){
+    toast('这个浏览器没带语音合成，换 Chrome 或 Edge 试试。');
+    return;
+  }
+  stopSpeech();
+  const text = targetText(target);
+  const lang = targetLang(target);
+  const my = ++loopTok;
+  const step = () => {
+    if (my !== loopTok) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    const v = pickVoice(lang);
+    if (v) u.voice = v;
+    u.rate = target.part === 'zh' ? 0.9 : 0.82;
+    u.onend = () => { if (my === loopTok) setTimeout(step, 260); };
+    u.onerror = () => { if (my === loopTok) setTimeout(step, 520); };
+    speechSynthesis.speak(u);
+  };
+  step();
+  S.loopWord = { key, text, t0: target.h.t0 };
+  wordTts.textContent = '■';
+  toast((target.part === 'zh' ? '连读中文：' : '连读：') + text + '（再点一下就停）');
+}
+
+/* 单击先等一下：双击连读时不会先蹦出一遍 */
+function speakWordSoon(target){
+  clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => speak(targetText(target), targetLang(target)), 200);
+}
+
+if ('speechSynthesis' in window){
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged = () => { speechSynthesis.getVoices(); };
+}
+
+function speakLine(){
+  const ln = S.bs && S.bs.lines[(S.lineIdx >= 0 ? S.lineIdx : 0)];
+  if (!ln || !ln.text || ln.text === '♪'){ toast('这一句没有可朗读的歌词。'); return; }
+  speak(ln.text, S.lang);
+}
+
+/* 音高轨上的词：命中测试 + 悬停按钮 + 拖拽框选 */
+let drag = null;
+
+function timeAtX(clientX){
+  const r = laneCv.getBoundingClientRect();
+  const geo = S.geo;
+  if (!geo) return 0;
+  return geo.t + ((clientX - r.left) - geo.playX) / geo.PX;
+}
+
+/* 点中的是英文还是中文：按离哪一行字更近判定 */
+function wordAtPoint(clientX, clientY){
+  const r = laneCv.getBoundingClientRect();
+  const x = clientX - r.left, y = clientY - r.top;
+  for (const h of (S.wordHits || [])){
+    if (x < h.x1 - 1 || x > h.x2 + 1) continue;
+    const de = Math.abs(y - h.enY);
+    let dz = Infinity;
+    if (h.zh) dz = Math.abs(y - h.zhY);      // 没中文（被隐藏/没翻到）就不参与「读中文」命中
+    if (Math.min(de, dz) > 26) continue;
+    return { h, part: dz < de ? 'zh' : 'en' };
+  }
+  return null;
+}
+
+function loopKey(h, part){ return part + '|' + h.t0.toFixed(2) + '|' + h.en; }
+function targetText(t){ return t.part === 'zh' ? t.h.zh : t.h.en; }
+function targetLang(t){ return t.part === 'zh' ? 'zh-CN' : (S.lang || 'en-US'); }
+
+function showWordTip(t){
+  if (!t){ wordTts.hidden = true; S.hoverWord = null; S.hoverPart = null; return; }
+  const h = t.h;
+  S.hoverWord = h; S.hoverPart = t.part;
+  S.lastHover = t;                       // 双击时命中测试偶尔会失手，退到最近一次悬停
+  wordTts.hidden = false;
+  const looping = !!(S.loopWord && S.loopWord.key === loopKey(h, t.part));
+  wordTts.textContent = looping ? '■' : '▶';
+  wordTts.title = t.part === 'zh'
+    ? (looping ? '停止连读中文' : '读中文意思；连点两下反复读')
+    : (looping ? '停止连读' : '读这个英文；连点两下反复读');
+  wordTts.style.left = Math.max(4, Math.min(laneCv.clientWidth - 34, h.cx - 15)) + 'px';
+  wordTts.style.top = Math.max(2, laneCv.offsetTop + h.enY - 38) + 'px';
+}
+
+laneCv.addEventListener('mousemove', (e) => {
+  if (drag){
+    S.sel = { a: drag.a, b: timeAtX(e.clientX) };
+    showWordTip(null);
+    return;
+  }
+  showWordTip(wordAtPoint(e.clientX, e.clientY));
+});
+laneCv.addEventListener('mouseleave', () => { if (!drag) showWordTip(null); });
+laneCv.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  drag = { a: timeAtX(e.clientX), x: e.clientX };
+  S.sel = null;
+  showWordTip(null);
+});
+
+window.addEventListener('mouseup', (e) => {
+  if (!drag) return;
+  const moved = Math.abs(e.clientX - drag.x) > 4;
+  const a = drag.a, b = timeAtX(e.clientX);
+  drag = null;
+
+  if (moved && S.sel){
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    const words = (S.wordHits || []).filter(h => h.t0 < hi && h.t1 > lo).map(h => h.en);
+    if (words.length){
+      speak(words.join(' '), S.lang);
+      toast('朗读：' + words.join(' '));
+    }else{
+      S.sel = null;
+    }
+    return;
+  }
+  S.sel = null;
+  const t = wordAtPoint(e.clientX, e.clientY);
+  if (t) speakWordSoon(t);
+});
+
+laneCv.addEventListener('dblclick', (e) => {
+  const t = wordAtPoint(e.clientX, e.clientY)
+        || (S.lastHover ? { h: S.lastHover.h, part: S.lastHover.part } : null);
+  if (t) toggleWordLoop(t);
+});
+
+wordTts.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const h = S.hoverWord;
+  if (!h) return;
+  const t = { h, part: e.altKey ? 'zh' : (S.hoverPart || 'en') };
+  speakWordSoon(t);
+});
+
+wordTts.addEventListener('dblclick', (e) => {
+  e.stopPropagation();
+  if (S.hoverWord) toggleWordLoop({ h: S.hoverWord, part: S.hoverPart || 'en' });
+});
+
+document.getElementById('readLine').addEventListener('click', (e) => {
+  e.stopPropagation();
+  speakLine();
+});
+document.querySelector('.lyrics').addEventListener('click', (e) => {
+  if (e.target.closest('button')) return;
+  if (e.target.closest('.line-zh')){         /* 点整句中文 → 读中文 */
+    const ln = S.bs && S.bs.lines[S.lineIdx];
+    if (ln && ln.zh){ speak(ln.zh, 'zh-CN'); toast('读中文：' + ln.zh); }
+    return;
+  }
+  speakLine();
+});
+
+/* =========================================================
+   9. 界面更新
+   ========================================================= */
+const ringFg = document.getElementById('ringFg');
+const CIRC = 326.7;
+let lastLineIdx = -1;
+
+function setLyric(idx){
+  const ln = S.bs.lines[idx];
+  if (!ln) return;
+  const text = ln.text || '♪';
+  document.getElementById('lyrBase').textContent = text;
+  document.getElementById('lyrSpan').textContent = text;
+  document.getElementById('lyrZh').textContent = SET.showSentZh ? (ln.zh || '') : '';
+  const btn = document.getElementById('readLine');
+  const canRead = !!(ln.words && ln.words.length) || (!!ln.text && ln.text !== '♪');
+  btn.hidden = !canRead;
+  btn.textContent = '▶ 读这句';
+  S.lineIdx = idx;
+}
+
+function updateUI(dt){
+  const t = now();
+  const bs = S.bs;
+
+  /* 进度 */
+  document.getElementById('progFill').style.width = (100 * t / bs.duration).toFixed(2) + '%';
+  document.getElementById('mTime').textContent = t.toFixed(1) + 's';
+
+  /* 歌词 */
+  const li = lineAt(t);
+  if (li !== lastLineIdx){
+    lastLineIdx = li;
+    S.lineIdx = li;
+    setLyric(li);
+    resetLineStats();
+  }
+  const ln = bs.lines[li];
+  const lp = Math.max(0, Math.min(1, (t - ln.start) / (ln.end - ln.start)));
+  document.getElementById('lyrFill').style.width = (lp * 100).toFixed(2) + '%';
+  document.getElementById('mLine').textContent = (li + 1) + ' / ' + bs.lines.length;
+
+  /* 命中判定 */
+  const note = noteAt(t);
+  S.curNote = note;
+  let ok = false, cents = null;
+  if (note && S.midi > 0){
+    const diff = S.midi - note.midi;
+    cents = Math.round(diff * 100);
+    ok = Math.abs(diff) <= 0.45;
+  }
+  S.ok = ok;
+  S.cents = cents;
+
+  if (note && S.mic && S.midi > 0 && S.playing){
+    S.total += dt;
+    if (ok) S.inTune += dt;
+  }
+
+  /* 记录曲线 */
+  if (S.mic && S.midi > 0 && S.playing){
+    S.trail.push({ t, midi: S.midi, ok });
+    const cut = t - 4;
+    while (S.trail.length && S.trail[0].t < cut) S.trail.shift();
+  }
+
+  /* 圆环 */
+  const pct = S.total > 0.05 ? Math.round(100 * S.inTune / S.total) : 0;
+  ringFg.setAttribute('stroke-dashoffset', (CIRC * (1 - pct/100)).toFixed(1));
+  document.getElementById('ringNum').textContent = pct;
+
+  /* 偏差读数 */
+  document.getElementById('mCents').textContent =
+    cents === null ? '—' : ((cents > 0 ? '+' : '') + cents + '¢');
+
+  /* 麦克风电平 */
+  document.getElementById('volFill').style.width = (S.level * 100).toFixed(0) + '%';
+
+  /* 提示语 */
+  const hint = document.getElementById('hint');
+  let cls = 'hint', msg = '';
+  if (!S.mic){
+    cls += ' idle'; msg = '点「开麦」，跟着台阶唱';
+  }else if (!S.playing){
+    cls += ' idle'; msg = '按播放，从这一句开始';
+  }else if (!note){
+    cls += ' idle'; msg = '间奏 · 准备下一句';
+  }else if (S.midi <= 0){
+    cls += ''; msg = '出声试试 · 建议戴耳机';
+  }else if (ok){
+    cls += ''; msg = '稳住了';
+  }else if (cents > 0){
+    cls += ' warn'; msg = '高了一点点，压低一些';
+  }else{
+    cls += ' warn'; msg = '低了一点，再高一些';
+  }
+  if (hint.textContent !== msg) hint.textContent = msg;
+  hint.className = cls;
+}
+
+/* =========================================================
+   10. 主循环
+   ========================================================= */
+let lastT = performance.now();
+
+/* =========================================================
+   7b. 播放顺序：顺序一遍 / 单曲循环 / 列表循环
+   ========================================================= */
+const PLAYLIST = ['twinkle','joy'];            // 不需要外部文件的曲
+const LOOP_MODES = ['off','one','all'];
+const LOOP_LABEL = { off:'顺序播放', one:'单曲循环', all:'列表循环' };
+
+function setLoopMode(mode){
+  S.loopMode = LOOP_MODES.includes(mode) ? mode : 'off';
+  const b = document.getElementById('btnLoopAll');
+  b.textContent = LOOP_LABEL[S.loopMode];
+  b.title = S.loopMode === 'off'
+    ? '顺序播放一遍，播完就停（点这里改成循环）'
+    : (S.loopMode === 'one' ? '单曲循环：这首唱完自动重头再来' : '列表循环：唱完接着下一首');
+  b.classList.toggle('on', S.loopMode !== 'off');
+}
+
+function playNext(){
+  const cur = (SONGS[S.songKey] && !SONGS[S.songKey].import) ? S.songKey : null;
+  const next = PLAYLIST[(PLAYLIST.indexOf(cur) + 1) % PLAYLIST.length];
+  toast('下一首：' + (SONGS[next] ? SONGS[next].title : next));
+  loadSong(next).then(() => play());
+}
+
+let endingHandled = false;
+
+/* 一首唱完了：按循环方式决定下一步 */
+function onSongEnd(fromElement){
+  if (endingHandled) return;
+  endingHandled = true;
+  if (S.lineLoop){                                     // 单句循环优先
+    seek(S.bs.lines[0].start);
+  }else if (S.loopMode === 'one'){
+    seek(0); play();
+  }else if (S.loopMode === 'all'){
+    playNext();
+  }else{
+    pause();
+    S.offset = S.bs ? S.bs.duration : 0;
+    if (fromElement) vStage.currentTime = 0;
+  }
+  endingHandled = false;
+}
+
+function frame(ts){
+  const dt = Math.min(0.1, (ts - lastT) / 1000);
+  lastT = ts;
+
+  if (S.playing && S.bs){
+    let t = now();
+    const li = lineAt(t);
+    const ln = S.bs.lines[li];
+
+    if (S.lineLoop && t >= ln.end - 0.02){
+      seek(ln.start);
+    }else if (t >= S.bs.duration - 0.04){
+      if (S.srcMode !== 'element') onSongEnd(false);   // 本地文件靠 <video> 的 ended 事件
+    }
+  }
+
+  analyzeMic();
+  drawLane();
+  drawWave();
+  updateUI(dt);
+  requestAnimationFrame(frame);
+}
+
+/* =========================================================
+   11. 装载与交互
+   ========================================================= */
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 3600);
+}
+
+/* =========================================================
+   11b. 导入：本地文件 / 抖音链接
+   ========================================================= */
+async function startMedia({ src, name, isVideo, getBuffer }){
+  ensureCtx();
+  document.getElementById('importer').hidden = true;
+  if (vObjURL && src !== vObjURL){ URL.revokeObjectURL(vObjURL); vObjURL = null; }
+
+  vStage.pause();
+  vStage.src = src;
+  vStage.load();
+  S.srcMode = 'element';
+  S.imported = true;
+  S.isVideo = isVideo;
+  attachElement();
+  document.querySelector('.stage').classList.toggle('video', isVideo);
+
+  S.playing = false; S.offset = 0; setPlayIcon(false);
+  S.trail.length = 0; S.sel = null; lastLineIdx = -1;
+  resetLineStats();
+  S.viewLo = null; S.viewHi = null; S.mode = 'both';
+
+  await new Promise(res => {
+    if (isFinite(vStage.duration) && vStage.duration > 0) return res();
+    let done = false;
+    const fin = () => {
+      if (done) return;
+      done = true;
+      vStage.removeEventListener('loadedmetadata', fin);
+      vStage.removeEventListener('error', fin);
+      res();
+    };
+    vStage.addEventListener('loadedmetadata', fin);
+    vStage.addEventListener('error', fin);
+    setTimeout(fin, 5000);
+  });
+
+  let dur = isFinite(vStage.duration) && vStage.duration > 0 ? vStage.duration : 0;
+
+  let buf = null;
+  try{ buf = await getBuffer(); }catch(e){ buf = null; }
+  /* 时间轴以 <video> 的实际可播时长为准（now() 用 vStage.currentTime）；
+     解出的音频时长只在拿不到 <video> 时长时兜底，避免时间轴被解错长/短 */
+  if (!dur && buf && buf.duration) dur = buf.duration;
+
+  S.bs = buildImportedSong(dur || 1, name, isVideo);
+  S.lang = 'en-US';
+  document.getElementById('srcPill').textContent = '本地文件 · 现场扒谱';
+  document.getElementById('tagPill').textContent =
+    (isVideo ? '本地视频' : '本地音频') + ' · ' + fmtTime(S.bs.duration);
+  document.getElementById('readLine').hidden = true;
+  syncModeUI(MODES_IMPORTED);
+  applyAudioMode(true);
+  S.rate = Number(SET.rate) || 1;
+  vStage.playbackRate = S.rate;
+  document.querySelectorAll('#speedSeg button').forEach(b => {
+    b.classList.toggle('on', Number(b.dataset.rate) === S.rate);
+  });
+  S.lineLoop = !!SET.loop;
+  document.getElementById('btnLoop').classList.toggle('on', S.lineLoop);
+  setLoopMode(SET.loopMode);
+  if (SET.mode && SET.mode !== 'both') setMode(SET.mode, true);
+  document.querySelectorAll('#songSeg button').forEach(b => b.classList.remove('on'));
+
+  if (!buf){
+    document.getElementById('lyrBase').textContent = '无音轨';
+    document.getElementById('lyrSpan').textContent = '无音轨';
+    document.getElementById('lyrZh').textContent = '能播画面，但这个容器里的音频解不开';
+    toast('画面能播，但音轨解不开——波形和音高轨用不了。');
+    return;
+  }
+
+  S.peaks = computePeaks([buf], 900);
+  const sig = toAnalysisSignal(buf);
+  const phrases = phrasesFromSignal(sig, S.bs.duration);
+  const lyrics = document.getElementById('impLyrics').value
+    .split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+
+  S.bs.lines = phrases.map((p, i) => ({
+    start: p[0], end: p[1],
+    text: lyrics[i] || '♪',
+    zh: ''          /* 整句中文由翻译填（机翻），不贴占位文案 */
+  }));
+  lastLineIdx = -1;
+  setLyric(0);
+
+  if (lyrics.length && lyrics.length !== phrases.length){
+    toast('歌词 ' + lyrics.length + ' 行，自动分出 ' + phrases.length + ' 段：按行序对上，'
+        + (lyrics.length > phrases.length ? '多出的行先放着，之后可手动改' : '不足的段显示 ♪')
+        + '。想换对齐就重选文件。');
+  }
+
+  const notes = await pitchesFromSignal(sig, p => toast('自动扒音高轨 ' + Math.round(p * 100) + '%'));
+  for (const n of notes){
+    const mid = n.t + n.d / 2;
+    let li = 0;
+    for (let i = 0; i < S.bs.lines.length; i++){
+      if (mid >= S.bs.lines[i].start && mid < S.bs.lines[i].end){ li = i; break; }
+    }
+    n.line = li;
+  }
+  S.bs.notes = notes;
+  const ms = notes.map(n => n.midi).sort((a, b) => a - b);
+  if (ms.length){
+    S.bs.minMidi = ms[Math.floor(ms.length * 0.03)] - 1;
+    S.bs.maxMidi = ms[Math.floor(ms.length * 0.97)] + 1;
+  }
+    S.viewLo = null; S.viewHi = null;
+
+  /* 导入时若歌词框里有歌词，直接铺到台阶上（同「＋ 加入台阶」；有 LRC 时间戳则按时间对齐） */
+  applyLyricsFrom(document.getElementById('impLyrics'));
+
+  toast(notes.length
+    ? '扒完：' + notes.length + ' 个音 / ' + S.bs.lines.length + ' 段（自动粗略轨，真歌以耳朵为准）'
+    : '这段音频没抓到稳定音高，音高轨留空。');
+}
+
+async function loadLocalFile(file){
+  if (!file) return;
+  ensureCtx();
+  toast('正在读文件…');
+  const isVideo = /^video\//i.test(file.type) || /\.(mp4|m4v|mov|webm|mkv|avi)$/i.test(file.name);
+  if (vObjURL){ URL.revokeObjectURL(vObjURL); vObjURL = null; }
+  vObjURL = URL.createObjectURL(file);
+  const name = file.name.replace(/\.[^.]+$/, '');
+  document.getElementById('impQuery').value = name;   // 文件名常含歌名，搜歌词直接用
+  await startMedia({ src: vObjURL, name, isVideo, getBuffer: () => decodeLocalFile(file) });
+}
+
+function openImporter(key){
+  pause();
+  S.srcMode = 'buffer';
+  S.imported = false;
+  S.isVideo = false;
+  S.voc = null; S.acc = null; S.peaks = null;
+  S.viewLo = null; S.viewHi = null; S.sel = null;
+  S.mode = 'both';
+  S.offset = 0; S.trail.length = 0; lastLineIdx = -1;
+  resetLineStats();
+  S.bs = { id:'local', title:'', bpm:0, barless:true, duration:1, beat:0.6,
+           lines:[{ start:0, end:1, text:'♪', zh:'' }], notes:[], minMidi:55, maxMidi:76 };
+  S.lyricSync = null; S.lyricSyncText = '';   // 新开导入面板，清掉上次搜的 LRC 时间戳
+
+  document.getElementById('progFill').style.width = '0%';
+  document.getElementById('mTime').textContent = '0.0s';
+  try{ vStage.pause(); }catch(e){}
+  document.querySelector('.stage').classList.remove('video');
+
+  const raw = key === 'ladygaga' ? SONGS.ladygaga : null;
+  document.getElementById('impTitle').textContent = raw ? raw.title : '打开本地视频 / 音频';
+  document.getElementById('impSub').textContent = raw
+    ? 'Lady Gaga · A Star Is Born (2018)'
+    : '文件只在本地解码，不上传任何地方';
+  document.getElementById('impQuery').value = raw ? raw.title : '';
+  document.getElementById('impLyricSrc').textContent = '';
+  const metaBox = document.getElementById('impMeta');
+  metaBox.hidden = !raw;
+  if (raw) metaBox.innerHTML = raw.meta.map(t => '<span>' + t + '</span>').join('');
+  document.getElementById('importer').hidden = false;
+  document.getElementById('srcPill').textContent = '演示模式 · 你自己带文件';
+  document.getElementById('tagPill').textContent = raw ? raw.tag : '本地文件';
+  document.getElementById('readLine').hidden = true;
+  document.getElementById('lyrBase').textContent = '♪';
+  document.getElementById('lyrSpan').textContent = '♪';
+  document.getElementById('lyrZh').textContent = '选好文件就能开始';
+
+  document.querySelectorAll('#songSeg button').forEach(b => b.classList.toggle('on', b.dataset.song === key));
+  S.mode = 'both';
+  syncModeUI(MODES);
+  applyAudioMode(true);
+}
+
+/* 文件选择 + 拖拽 */
+const fileInput = document.getElementById('fileInput');
+const dropZone = document.getElementById('dropZone');
+
+fileInput.addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (f) loadLocalFile(f);
+});
+['dragenter', 'dragover'].forEach(t => dropZone.addEventListener(t, (e) => {
+  e.preventDefault(); dropZone.classList.add('over');
+}));
+['dragleave', 'dragend'].forEach(t => dropZone.addEventListener(t, (e) => {
+  e.preventDefault(); dropZone.classList.remove('over');
+}));
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault(); e.stopPropagation();
+  dropZone.classList.remove('over');
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) loadLocalFile(f);
+});
+window.addEventListener('dragover', (e) => {
+  if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) e.preventDefault();
+});
+window.addEventListener('drop', (e) => {
+  if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+  e.preventDefault();
+  loadLocalFile(e.dataTransfer.files[0]);
+});
+document.getElementById('btnOpen').addEventListener('click', () => openImporter(null));
+
+/* =========================================================
+   11b-2. 歌词搜索：LRCLIB 公开接口 → 填进歌词框由你确认
+   ========================================================= */
+function stripLrc(lrc){
+  return String(lrc || '').split(/\r?\n/)
+    .map(l => l.replace(/^\[\d{1,3}:\d{2}(?:\.\d{1,3})?\]\s*/g, ''))
+    .map(s => s.trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+function lyricScore(item, dur){
+  let s = 0;
+  if (item.syncedLyrics) s -= 2; else if (item.plainLyrics) s -= 1;
+  const d = item.duration || 0;
+  if (dur && d) s += Math.min(2, Math.abs(d - dur) / 30);
+  return s;
+}
+
+async function searchLyricsInto(o){
+  const q = o.query.value.trim();
+  if (!q){ toast('先填歌名，搜的时候才找得到'); return; }
+  o.btn.disabled = true; o.btn.textContent = '搜…';
+  try{
+    const ctl = new AbortController();
+    const tm = setTimeout(() => ctl.abort(), 12000);
+    const res = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q), { signal: ctl.signal });
+    clearTimeout(tm);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const list = await res.json();
+    if (!Array.isArray(list) || !list.length){
+      toast('没搜到《' + q + '》，换个歌名/歌手试试，或手动粘贴');
+      return;
+    }
+    const dur = (S.bs && S.bs.duration) || 0;
+    const best = [...list].sort((a, b) => lyricScore(a, dur) - lyricScore(b, dur))[0];
+    const text = stripLrc(best.syncedLyrics || best.plainLyrics);
+    if (!text){ toast('搜到了《' + best.trackName + '》但没有歌词文本'); return; }
+    o.box.value = text;
+    const sync = parseLrc(best.syncedLyrics);
+    S.lyricSync = sync;
+    S.lyricSyncText = o.box.value;
+    o.src.textContent =
+      '已填入《' + (best.trackName || q) + '》' + (best.artistName ? ' · ' + best.artistName : '') +
+      '，来源 LRCLIB；行数与自动段数可能不一致，可按需增删' +
+      (sync
+        ? '；已带逐行时间轴，点「＋ 加入台阶」按时间对齐（不飘）'
+        : '；这条源没有逐行时间轴，按段序铺，越往后可能越飘');
+    toast(sync
+      ? '已把歌词填进歌词框（带时间轴），过目/改完再点「＋ 加入台阶」'
+      : '已把歌词填进歌词框（无逐行时间轴），过目/改完再点「＋ 加入台阶」');
+  }catch(e){
+    toast('歌词接口没连上（需要联网），请手动粘贴歌词');
+  }finally{
+    o.btn.disabled = false; o.btn.textContent = '🔎 搜歌词';
+  }
+}
+
+document.getElementById('btnLyricSearch').addEventListener('click', () => searchLyricsInto(impLyricCtx));
+document.getElementById('btnLyricApply').addEventListener('click', () => applyLyricsFrom(document.getElementById('impLyrics')));
+document.getElementById('btnLyricTrans').addEventListener('click', () => translateSong());
+document.getElementById('btnLyricClear').addEventListener('click', () => {
+  document.getElementById('impLyrics').value = '';
+  document.getElementById('impLyricSrc').textContent = '';
+  S.lyricSync = null; S.lyricSyncText = '';
+});
+
+/* =========================================================
+   11b-3. 歌词 → 台阶：把「一行一句」的歌词变成台阶上的逐词标签
+   词按时间比例铺到该句的音符上，标签挂在词占用的第一个音上，
+   于是它跟着时间轴滚、跟「该唱的音」对齐（同 demo 曲的机制）。
+   若歌词带 LRC 时间戳（syncedLyrics），按时间轴对齐，不飘。
+   ========================================================= */
+
+/* 解析 LRC：[mm:ss.xx]文本（多时间戳取第一个），返回 [{text,start,end}]，无时间戳返回 null */
+function parseLrc(lrc){
+  const out = [];
+  const re = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
+  for (const raw of String(lrc || '').split(/\r?\n/)){
+    re.lastIndex = 0;
+    const m = re.exec(raw);
+    if (!m) continue;
+    const frac = m[3] ? Number(m[3]) / Math.pow(10, m[3].length) : 0;
+    const t = Number(m[1]) * 60 + Number(m[2]) + frac;
+    const text = raw.slice(m.index + m[0].length).trim();
+    if (!text) continue;
+    out.push({ text, start: t });
+  }
+  if (!out.length) return null;
+  out.sort((a, b) => a.start - b.start);
+  for (let i = 0; i < out.length; i++){
+    out[i].end = (out[i + 1] ? out[i + 1].start : out[i].start + 6);
+  }
+  return out;
+}
+
+/* 用 LRC 逐行时间戳重建「行边界」，并把音符按时间重新归到行——修「越往后越飘」 */
+function applySyncedLyrics(sync){
+  const bs = S.bs;
+  if (!bs || !Array.isArray(sync) || !sync.length) return false;
+  const dur = bs.duration || 1;
+  bs.lines = sync.map((l, i) => {
+    const s = Math.max(0, Math.min(l.start, dur));
+    const e = Math.max(s, Math.min(l.end, dur));
+    return { start: s, end: e, text: l.text, zh: '', notes: [] };
+  });
+  const lineAtTime = (t) => {
+    if (t < bs.lines[0].start) return 0;               // 前奏：归第一行（不是末行）
+    for (let i = 0; i < bs.lines.length; i++){
+      if (t >= bs.lines[i].start && t < bs.lines[i].end) return i;
+    }
+    return bs.lines.length - 1;
+  };
+  for (const n of bs.notes) n.line = lineAtTime(n.t + n.d / 2);
+  lastLineIdx = -1;
+  S.viewLo = null; S.viewHi = null;
+  return true;
+}
+
+function splitWords(text){
+  const s = String(text || '').trim();
+  if (!s) return [];
+  /* 中日文等无空格文字：按 2 字切（背单词式，单字太密） */
+  if (!/\s/.test(s) && /[\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff\uff00-\uffef]/.test(s)){
+    return s.replace(/\s+/g, '').match(/[\s\S]{1,2}/g) || [];
+  }
+  return s.split(/\s+/).filter(Boolean);
+}
+
+function attachWordsToSong(){
+  const bs = S.bs;
+  if (!bs || !Array.isArray(bs.lines) || !Array.isArray(bs.notes)) return 0;
+  for (const n of bs.notes) n.word = null;              // 先清旧标签
+  const byLine = {};
+  for (const n of bs.notes){
+    const k = (n.line == null) ? 0 : n.line;
+    (byLine[k] = byLine[k] || []).push(n);
+  }
+  let total = 0;
+  for (let i = 0; i < bs.lines.length; i++){
+    const ln = bs.lines[i];
+    const nl = byLine[i] || [];
+    ln.notes = nl;
+    const blank = !ln.text || ln.text === '♪';
+    ln.words = blank ? [] : splitWords(ln.text).map(t => ({ en: t, zh: '' }));
+    if (!ln.words.length || !nl.length) continue;
+    const per = nl.length / ln.words.length;
+    let i0 = 0;
+    for (let w = 0; w < ln.words.length; w++){
+      let i1 = Math.round((w + 1) * per);
+      if (i1 <= i0) i1 = i0 + 1;
+      if (i1 > nl.length) i1 = nl.length;
+      if (i1 <= i0) break;                              // 音不够铺，剩下的词没位置
+      const grp = nl.slice(i0, i1);
+      grp[0].word = { en: ln.words[w].en, zh: '',
+                     start: grp[0].t, end: grp[grp.length - 1].t + grp[grp.length - 1].d };
+      total++;
+      i0 = i1;
+    }
+  }
+  return total;
+}
+
+function applyLyricsFrom(boxEl){
+  const text = boxEl.value;
+  if (!text || !text.trim()){ toast('先在歌词框里搜或粘贴歌词，再点「＋ 加入台阶」'); return; }
+  const bs = S.bs;
+  if (!bs || !Array.isArray(bs.notes) || !bs.notes.length){ toast('还没有音高轨，先选个文件'); return; }
+  const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) return;
+
+  /* 有 LRC 时间戳且文本没被手改过 → 按逐行时间轴对齐（真正修「越往后越飘」） */
+  const sync = (S.lyricSync && S.lyricSyncText === text) ? S.lyricSync : null;
+  if (sync && applySyncedLyrics(sync)){
+    attachWordsToSong();
+    drawLane();
+    toast('已按歌词逐行时间轴对齐台阶（LRC 时间戳），不飘');
+    if (SET.transZh) translateSong();
+    return;
+  }
+
+  /* 兜底：按段序铺（无时间戳或文本被改时用；可能越往后越飘，如实提示） */
+  const used = Math.min(lines.length, bs.lines.length);
+  for (let i = 0; i < bs.lines.length; i++){
+    bs.lines[i].text = lines[i] || '♪';
+  }
+  const total = attachWordsToSong();
+  drawLane();
+  toast(total
+    ? '已把 ' + used + ' 行歌词铺到台阶（' + total + ' 个词标签）'
+        + (S.lyricSync ? '' : '；这条源没有逐行时间轴，按段序铺，越往后可能越飘')
+    : '歌词行数比扒出的音多，台阶上铺不下所有词；删掉几行或重选文件');
+  if (SET.transZh) translateSong();
+}
+
+/* =========================================================
+   11b-4. 翻译：逐词中文（台阶下）+ 整句中文（顶部）
+   走公开机翻接口（免费、无密钥、支持跨域），真翻；结果按文本缓存，
+   同一词/句不重复请求。翻了就存进 ln.zh / word.zh；没翻到留空，不编。
+   ========================================================= */
+const ZH_CACHE = new Map();   // 文本 → 中文（空串＝查过但没翻到）
+let zhBusy = false;
+
+async function mtZh(text, lang){
+  const t = String(text || '').trim();
+  if (!t) return '';
+  if (ZH_CACHE.has(t)) return ZH_CACHE.get(t);
+  /* 本身没有拉丁字母（已是中文等）→ 不翻，就是它自己 */
+  if (!/[a-zA-Z]/.test(t)){ ZH_CACHE.set(t, t); return t; }
+  const lp = (lang || 'en').split('-')[0] || 'en';
+  try{
+    const d = await (await fetch('https://api.mymemory.translated.net/get?q='
+      + encodeURIComponent(t) + '&langpair=' + encodeURIComponent(lp) + '|zh-CN')).json();
+    const zh = ((d && d.responseData && d.responseData.translatedText) || '').trim();
+    ZH_CACHE.set(t, zh);
+    return zh;
+  }catch(e){ return ''; }      /* 限流/断网：如实留空，不伪造 */
+}
+
+/* 给当前曲目补中文：整句（顶部，整句翻，不是按词拼）+ 逐词（台阶下） */
+async function translateSong(){
+  const bs = S.bs;
+  if (!bs || !Array.isArray(bs.lines) || !Array.isArray(bs.notes)) return;
+  if (zhBusy) return;
+  zhBusy = true;
+  const lang = bs.lang || 'en';
+  let miss = 0, done = 0;
+  const total = bs.lines.length;
+
+  /* 1) 整句中文：一句一次请求，翻的是整句意思 */
+  for (const ln of bs.lines){
+    const t = (ln.text || '').trim();
+    if (!t || t === '♪'){ ln.zh = ''; continue; }
+    if (/^[\u3400-\u4dbf\u4e00-\u9fff]/.test(ln.zh)) continue;   /* 已有真中文（demo 曲手写的） */
+    const zh = await mtZh(t, lang);
+    ln.zh = zh;
+    if (!zh) miss++;
+    done++;
+    if (done % 4 === 0) toast('翻译中 ' + done + ' / ' + total + ' 句…');
+    await new Promise(r => setTimeout(r, 120));   /* 别把接口打满 */
+  }
+
+  /* 2) 逐词中文：按唯一词翻，同一个词只请求一次 */
+  const seen = new Set();
+  for (const n of bs.notes){
+    const w = n.word;
+    if (!w || w.zh) continue;
+    const en = String(w.en || '').trim();
+    if (!en) continue;
+    if (!seen.has(en)){
+      seen.add(en);
+      const zh = await mtZh(en, lang);
+      w.zh = zh;
+      if (!zh) miss++;
+      await new Promise(r => setTimeout(r, 80));
+    }else{
+      w.zh = ZH_CACHE.get(en) || '';
+    }
+  }
+
+  zhBusy = false;
+  drawLane();
+  setLyric(S.lineIdx);
+  toast(miss
+    ? '翻译完：' + total + ' 句 + 逐词；' + miss + ' 个没翻到（限流或超纲），再点「翻译歌词」可重试'
+    : '翻译完：整句中文 + 逐词中文都铺上了');
+}
+
+const impLyricCtx = {
+  query: document.getElementById('impQuery'),
+  box: document.getElementById('impLyrics'),
+  src: document.getElementById('impLyricSrc'),
+  btn: document.getElementById('btnLyricSearch')
+};
+const lpLyricCtx = {
+  query: document.getElementById('lpQuery'),
+  box: document.getElementById('lpLyrics'),
+  src: document.getElementById('lpLyricSrc'),
+  btn: document.getElementById('lpSearch')
+};
+document.getElementById('lpSearch').addEventListener('click', () => searchLyricsInto(lpLyricCtx));
+document.getElementById('lpApply').addEventListener('click', () => applyLyricsFrom(document.getElementById('lpLyrics')));
+document.getElementById('lpTrans').addEventListener('click', () => translateSong());
+document.getElementById('lpClear').addEventListener('click', () => {
+  document.getElementById('lpLyrics').value = '';
+  document.getElementById('lpLyricSrc').textContent = '';
+  S.lyricSync = null; S.lyricSyncText = '';
+});
+const lyricPanelEl = document.getElementById('lyricPanel');
+document.getElementById('btnLyrics').addEventListener('click', () => {
+  lyricPanelEl.hidden = !lyricPanelEl.hidden;
+  if (!lyricPanelEl.hidden) settingsEl.hidden = true;
+  else document.getElementById('lpLyricSrc').textContent = '';
+});
+document.getElementById('lpClose').addEventListener('click', () => { lyricPanelEl.hidden = true; });
+
+async function loadSong(key){
+  const raw = SONGS[key];
+  if (raw && raw.import){ openImporter(key); return; }
+
+  S.songKey = key;
+  pause();
+  S.offset = 0;
+  S.trail.length = 0;
+  lastLineIdx = -1;
+  resetLineStats();
+  S.voc = null;
+  S.acc = null;
+  S.peaks = null;
+  S.viewLo = null;
+  S.viewHi = null;
+  S.sel = null;
+  S.hoverWord = null;
+  S.srcMode = 'buffer';
+  S.imported = false;
+  S.isVideo = false;
+  S.mode = 'both';
+
+  /* 回到合成曲：把视频源和导入面板收起来 */
+  try{ vStage.pause(); }catch(e){}
+  vStage.removeAttribute('src');
+  if (vObjURL){ URL.revokeObjectURL(vObjURL); vObjURL = null; }
+  document.querySelector('.stage').classList.remove('video');
+  document.getElementById('importer').hidden = true;
+  document.getElementById('tip').textContent = '建议戴耳机。外放时麦克风会听到原唱，曲线会失真。';
+  syncModeUI(MODES);
+
+  S.bs = buildSong(raw);
+  S.lang = raw.lang || 'en-US';
+
+  document.getElementById('srcPill').textContent = '演示模式 · 示范曲现场合成';
+  document.getElementById('tagPill').textContent = raw.tag;
+  setLyric(0);
+
+  toast('正在合成示范曲…');
+  const tracks = await renderSong(S.bs);
+  S.voc = tracks.voc;
+  S.acc = tracks.acc;
+  S.peaks = computePeaks([S.voc, S.acc], 900);
+
+  document.querySelectorAll('#songSeg button').forEach(b => {
+    b.classList.toggle('on', b.dataset.song === key);
+  });
+
+  /* 把设置里的默认值落到这次播放上 */
+  S.rate = Number(SET.rate) || 1;
+  document.querySelectorAll('#speedSeg button').forEach(b => {
+    b.classList.toggle('on', Number(b.dataset.rate) === S.rate);
+  });
+  S.lineLoop = !!SET.loop;
+  document.getElementById('btnLoop').classList.toggle('on', S.lineLoop);
+  setLoopMode(SET.loopMode);
+  if (SET.mode && SET.mode !== 'both') setMode(SET.mode, true);
+
+  toast('合成完成，按播放开始');
+}
+
+document.getElementById('btnPlay').addEventListener('click', () => {
+  if (!S.bs) return;
+  if (S.playing) pause(); else play();
+});
+
+document.getElementById('btnRestart').addEventListener('click', () => {
+  seek(0); S.trail.length = 0; resetLineStats();
+});
+
+document.getElementById('btnLoop').addEventListener('click', (e) => {
+  S.lineLoop = !S.lineLoop;
+  e.currentTarget.classList.toggle('on', S.lineLoop);
+});
+
+document.getElementById('modeSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  setMode(b.dataset.mode);
+});
+
+document.getElementById('btnMic').addEventListener('click', toggleMic);
+
+document.getElementById('speedSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  S.rate = Number(b.dataset.rate);
+  document.querySelectorAll('#speedSeg button').forEach(x => x.classList.toggle('on', x === b));
+  if (S.playing){
+    const t = now();
+    stopSource();
+    S.offset = t;
+    play();
+  }
+});
+
+document.getElementById('songSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  loadSong(b.dataset.song);
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space'){
+    e.preventDefault();
+    if (S.playing) pause(); else play();
+  }
+});
+
+window.addEventListener('resize', () => { drawLane(); drawWave(); });
+
+/* =========================================================
+   11c. 录制：把你的歌声录下来（连音乐一起，或者只录人声）
+   ========================================================= */
+let recMix = null, recMusicGain = null, micRecGain = null, recDest = null;
+let recWavNode = null, recWavParts = null, recMime = '';
+let mediaRec = null, recChunks = null;
+let recTimer = 0, recStartAt = 0;
+const REC_MAX_MS = 6 * 60 * 1000;          // 上限 6 分钟，避免吃光内存
+
+function ensureRecBus(){
+  ensureCtx();
+  if (recMix) return;
+  recMusicGain = actx.createGain();
+  recMusicGain.gain.value = SET.recMusic ? 1 : 0;
+  masterGain.connect(recMusicGain);      // 只引到录音总线，不进喇叭
+  micRecGain = actx.createGain();
+  micRecGain.gain.value = 1;
+  recMix = actx.createGain();
+  recMusicGain.connect(recMix);
+  micRecGain.connect(recMix);
+  if (micSrc) micSrc.connect(micRecGain);
+  recDest = actx.createMediaStreamDestination();
+  recMix.connect(recDest);
+}
+
+function pickRecMime(){
+  if (!('MediaRecorder' in window)) return '';
+  const want = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/ogg'];
+  return want.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
+}
+
+function fmtClock(ms){
+  const s = Math.floor(ms / 1000);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
+function updateRecUI(){
+  const el = document.getElementById('btnRec');
+  S.recSec = Math.round((performance.now() - recStartAt) / 1000);
+  el.textContent = '■ 停止 ' + fmtClock(performance.now() - recStartAt);
+}
+
+function saveBlob(blob, name){
+  if (!blob || !blob.size){ toast('这次没录得下来，麦克风有没有声音？'); return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+}
+
+function stamp(){
+  const d = new Date();
+  return d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0')
+       + '-' + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0');
+}
+
+function concatParts(parts){
+  let n = 0; for (const a of parts) n += a.length;
+  const out = new Float32Array(n);
+  let p = 0;
+  for (const a of parts){ out.set(a, p); p += a.length; }
+  return out;
+}
+
+/* 16-bit PCM WAV：无损、未压缩，什么播放器都认 */
+function encodeWav(chans, sr){
+  const total = chans[0].length;
+  const bytes = 44 + total * 2 * chans.length;
+  const buf = new ArrayBuffer(bytes);
+  const v = new DataView(buf);
+  const wstr = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+  wstr(0, 'RIFF'); v.setUint32(4, bytes - 8, true); wstr(8, 'WAVE');
+  wstr(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);                          // PCM
+  v.setUint16(22, chans.length, true);
+  v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 2 * chans.length, true);
+  v.setUint16(32, chans.length * 2, true);
+  v.setUint16(34, 16, true);
+  wstr(36, 'data'); v.setUint32(40, total * 2 * chans.length, true);
+  let off = 44;
+  for (let i = 0; i < total; i++){
+    for (let c = 0; c < chans.length; c++){
+      const s = Math.max(-1, Math.min(1, chans[c][i] || 0));
+      v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+      off += 2;
+    }
+  }
+  return new Blob([buf], { type:'audio/wav' });
+}
+
+async function startRec(){
+  if (!S.mic){ toast('先「开麦」，录的就是你的声音'); return; }
+  ensureRecBus();
+  recMusicGain.gain.value = SET.recMusic ? 1 : 0;
+  const fmt = SET.recFmt || 'wav';
+  const sr = actx.sampleRate;
+  recStartAt = performance.now();
+  S.recording = true;
+  updateRecUI();
+
+  if (fmt === 'webm'){
+    recMime = pickRecMime();
+    if (!recMime){
+      toast('这个浏览器不支持压缩录音，改用 WAV');
+      saveSET(); return stopRec();
+    }
+    recChunks = [];
+    mediaRec = new MediaRecorder(recDest.stream, { mimeType: recMime, audioBitsPerSecond: 192000 });
+    mediaRec.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+    mediaRec.start(500);
+  }else{
+    recWavParts = [[], []];
+    recWavNode = actx.createScriptProcessor(4096, 2, 2);
+    recMix.connect(recWavNode);
+    const sink = actx.createGain(); sink.gain.value = 0;
+    recWavNode.connect(sink); sink.connect(actx.destination);   // 挂到总线才处理，音量归零
+    recWavNode.onaudioprocess = (e) => {
+      for (let c = 0; c < 2; c++){
+        const ch = e.inputBuffer.getChannelData(c);
+        if (Math.abs(ch[0]) > 0.0005 || Math.abs(ch[Math.floor(ch.length/2)]) > 0.0005)
+          recWavParts[c].push(new Float32Array(ch));
+      }
+    };
+  }
+  recTimer = setInterval(() => {
+    if (performance.now() - recStartAt > REC_MAX_MS){ toast('到 6 分钟了，自动停止'); return stopRec(); }
+    updateRecUI();
+  }, 500);
+  toast('开始录音' + (SET.recMusic ? '（歌声 + 音乐）' : '（只录人声）'));
+}
+
+function stopRec(){
+  if (!S.recording) return;
+  S.recording = false;
+  clearInterval(recTimer); recTimer = 0;
+  const secs = S.recSec || 0;
+  const nm = '唱学-' + stamp() + (secs >= 60 ? '-' + secs + 's' : '');
+  const wasWav = !recMime;
+
+  if (mediaRec){
+    const mr = mediaRec;
+    const mime = recMime;
+    mediaRec = null; recChunks = null; recMime = '';
+    mr.onstop = () => {
+      const ext = (mime.indexOf('ogg') >= 0) ? 'ogg' : 'webm';
+      saveBlob(new Blob(recChunks, { type: mime }), nm + '.' + ext);
+      toast('已保存：' + nm + '.' + ext + '（' + secs + ' 秒）');
+    };
+    try { mr.stop(); } catch (e) { toast('停止录音时浏览器报错了'); }
+  }
+
+  if (recWavNode){
+    const node = recWavNode; recWavNode = null;
+    try { node.disconnect(); } catch (e) {}
+    try { node.onaudioprocess = null; } catch (e) {}
+    const chans = recWavParts.map(concatParts);
+    recWavParts = null;
+    if (chans[0].length > 1000){
+      saveBlob(encodeWav(chans, actx.sampleRate), nm + '.wav');
+      toast('已保存：' + nm + '.wav（' + secs + ' 秒 · 无损）');
+    }else{
+      toast('这段太短（没怎么录到声音）');
+    }
+  }
+  const el = document.getElementById('btnRec');
+  el.textContent = '● 录音';
+  el.classList.remove('rec');
+  return wasWav;
+}
+
+document.getElementById('btnRec').addEventListener('click', () => {
+  if (S.recording) stopRec(); else startRec();
+});
+
+/* =========================================================
+   12. 设置：台阶字号/颜色、默认倍速与音轨（存本机浏览器）
+   ========================================================= */
+const settingsEl = document.getElementById('settings');
+const setWordScale = document.getElementById('setWordScale');
+const setLyricScale = document.getElementById('setLyricScale');
+const setEnColor = document.getElementById('setEnColor');
+const setZhColor = document.getElementById('setZhColor');
+const setRate = document.getElementById('setRate');
+const setModeSel = document.getElementById('setMode');
+const setLoop = document.getElementById('setLoop');
+const setPast = document.getElementById('setPast');
+const setLoopModeSel = document.getElementById('setLoopMode');
+const setRecFmt = document.getElementById('setRecFmt');
+const setRecMusic = document.getElementById('setRecMusic');
+
+function syncSetUI(){
+  setWordScale.value = SET.wordScale;
+  document.getElementById('setWordScaleVal').textContent = Number(SET.wordScale).toFixed(1) + '×';
+  setLyricScale.value = SET.lyricScale;
+  document.getElementById('setLyricScaleVal').textContent = Number(SET.lyricScale).toFixed(2).replace(/0$/, '') + '×';
+  setEnColor.value = SET.enColor;
+  setZhColor.value = SET.zhColor;
+  setRate.value = String(SET.rate);
+  setModeSel.value = SET.mode;
+  setLoop.checked = !!SET.loop;
+  setPast.checked = !!SET.showPast;
+  setShowWordZh.checked = !!SET.showWordZh;
+  setShowSentZh.checked = !!SET.showSentZh;
+  setTransZh.checked = !!SET.transZh;
+  setLoopModeSel.value = SET.loopMode;
+  setRecFmt.value = SET.recFmt;
+  setRecMusic.checked = !!SET.recMusic;
+}
+
+function applySET(){
+  document.documentElement.style.setProperty('--lyr-scale', SET.lyricScale);
+  setLoopMode(SET.loopMode);
+  syncSetUI();
+}
+
+/* 设置里改的东西立刻作用到当前播放 */
+function pushSET(){
+  saveSET();
+  document.documentElement.style.setProperty('--lyr-scale', SET.lyricScale);
+  S.rate = Number(SET.rate) || 1;
+  document.querySelectorAll('#speedSeg button').forEach(b => {
+    b.classList.toggle('on', Number(b.dataset.rate) === S.rate);
+  });
+  if (S.srcMode === 'element') vStage.playbackRate = S.rate;
+  S.lineLoop = !!SET.loop;
+  document.getElementById('btnLoop').classList.toggle('on', S.lineLoop);
+  setLoopMode(SET.loopMode);
+  if (SET.mode) setMode(SET.mode, true);
+  if (recMusicGain) recMusicGain.gain.value = SET.recMusic ? 1 : 0;
+}
+
+document.getElementById('btnSet').addEventListener('click', () => {
+  settingsEl.hidden = !settingsEl.hidden;
+  if (!settingsEl.hidden) syncSetUI();
+});
+document.getElementById('setClose').addEventListener('click', () => { settingsEl.hidden = true; });
+document.getElementById('setReset').addEventListener('click', () => {
+  Object.assign(SET, SET_DEF);
+  pushSET();
+  toast('已恢复默认设置');
+});
+
+setWordScale.addEventListener('input', (e) => {
+  SET.wordScale = Number(e.target.value);
+  document.getElementById('setWordScaleVal').textContent = SET.wordScale.toFixed(1) + '×';
+  saveSET();
+});
+setLyricScale.addEventListener('input', (e) => {
+  SET.lyricScale = Number(e.target.value);
+  document.getElementById('setLyricScaleVal').textContent = SET.lyricScale.toFixed(2).replace(/0$/, '') + '×';
+  document.documentElement.style.setProperty('--lyr-scale', SET.lyricScale);
+  saveSET();
+});
+setEnColor.addEventListener('input', (e) => { SET.enColor = e.target.value; saveSET(); });
+setZhColor.addEventListener('input', (e) => { SET.zhColor = e.target.value; saveSET(); });
+setRate.addEventListener('change', (e) => { SET.rate = Number(e.target.value); pushSET(); });
+setModeSel.addEventListener('change', (e) => { SET.mode = e.target.value; pushSET(); });
+setLoop.addEventListener('change', (e) => { SET.loop = e.target.checked; pushSET(); });
+setPast.addEventListener('change', (e) => { SET.showPast = e.target.checked; saveSET(); });
+const setShowWordZh = document.getElementById('setShowWordZh');
+const setShowSentZh = document.getElementById('setShowSentZh');
+const setTransZh = document.getElementById('setTransZh');
+setShowWordZh.addEventListener('change', (e) => { SET.showWordZh = e.target.checked; saveSET(); drawLane(); });
+setShowSentZh.addEventListener('change', (e) => { SET.showSentZh = e.target.checked; saveSET(); setLyric(S.lineIdx); });
+setTransZh.addEventListener('change', (e) => {
+  SET.transZh = e.target.checked; saveSET();
+  if (e.target.checked) translateSong();
+});
+setLoopModeSel.addEventListener('change', (e) => {
+  SET.loopMode = e.target.value;
+  pushSET();
+  toast(LOOP_LABEL[SET.loopMode]);
+});
+setRecFmt.addEventListener('change', (e) => { SET.recFmt = e.target.value; saveSET(); });
+setRecMusic.addEventListener('change', (e) => {
+  SET.recMusic = e.target.checked;
+  if (recMusicGain) recMusicGain.gain.value = SET.recMusic ? 1 : 0;
+  saveSET();
+});
+
+/* 底栏上的循环按钮：顺序一遍 → 单曲循环 → 列表循环，一路点下去 */
+document.getElementById('btnLoopAll').addEventListener('click', () => {
+  const i = LOOP_MODES.indexOf(S.loopMode);
+  SET.loopMode = LOOP_MODES[(i + 1) % LOOP_MODES.length];
+  saveSET();
+  setLoopMode(SET.loopMode);
+  toast('播放顺序：' + LOOP_LABEL[SET.loopMode]);
+});
+
+/* 点面板外面收起 */
+document.addEventListener('pointerdown', (e) => {
+  if (settingsEl.hidden) return;
+  if (e.target.closest('#settings') || e.target.closest('#btnSet')) return;
+  settingsEl.hidden = true;
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !settingsEl.hidden) settingsEl.hidden = true;
+});
+
+/* 启动 */
+applySET();
+setMode('both', true);
+loadSong('twinkle').then(() => requestAnimationFrame(frame));
+</script>
+</body>
+</html>
+�� */
+applySET();
+setMode('both', true);
+loadSong('twinkle').then(() => requestAnimationFrame(frame));
+</script>
+</body>
+</html>
+cript>
+</body>
+</html>
